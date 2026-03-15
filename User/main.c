@@ -380,7 +380,7 @@ void APP (void)
 //                ,PID_average_speed.Target
 //                ,average_speed);
 
-    Serial_Printf("[plot,%f]",LightSensor_GetPos()  );
+    Serial_Printf("[plot,%f,%f]",LightSensor_GetPos(),recv_pose_mpu6050.Yaw  );
 
 
 
