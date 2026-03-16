@@ -134,7 +134,7 @@ void Serial_ProcessRxData(void)
                 
                 // 打印接收到的完整帧内容
                 Serial_Printf("[%s]\r\n", rxBuffer);
-                Serial2_Printf("[%s]\r\n", rxBuffer);
+                //Serial2_Printf("[%s]\r\n", rxBuffer);
                 
                 // 解析帧内容
                 char *Tag = strtok((char *)rxBuffer, ",");
@@ -260,7 +260,7 @@ void APP (void)
 //                ,PID_average_speed.Target
 //                ,average_speed);
 
-    Serial_Printf("[plot,%f,%f]",LightSensor_GetPos(),recv_pose_mpu6050.Yaw  );
+    //Serial_Printf("[plot,%f,%f]",LightSensor_GetPos(),recv_pose_mpu6050.Yaw  );
 }
 
 int main(void)
@@ -309,6 +309,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
         //__WFI();
         //===========================
         
+        //Serial_Printf("%c\r\n", Serial2_ReceiveByte() );
     }
 }
 
