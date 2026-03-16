@@ -12,6 +12,7 @@
 #include "PC13_LED.h"                   //Base    PC13
 
 #include "Serial.h"                     //Base    hardware_Serial   USART   TTL
+#include "Serial_2.h"                   //Base    hardware_Serial   USART   TTL
 
 #include "hardware_I2C.h"               //Base    hardware_I2Cx        (I2C1_I2C2)
     
@@ -197,6 +198,7 @@ void Serial_ProcessRxData(void)
                 
                 // 打印接收到的完整帧内容
                 Serial_Printf("[%s]\r\n", rxBuffer);
+                Serial2_Printf("[%s]\r\n", rxBuffer);
                 
                 // 解析帧内容
                 char *Tag = strtok((char *)rxBuffer, ",");
@@ -410,15 +412,16 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     MPU6050_Init();                 OLED_ShowNum(0, 3, 3, 2, OLED_8X16);OLED_Update();
     MPU6050_DMP_Init();             OLED_ShowNum(0, 3, 4, 2, OLED_8X16);OLED_Update();
     Serial_Init();                  OLED_ShowNum(0, 3, 5, 2, OLED_8X16);OLED_Update();
+    Serial2_Init();                 OLED_ShowNum(0, 3, 6, 2, OLED_8X16);OLED_Update();
     
-    TIM2_PWM_Init();                OLED_ShowNum(0, 3, 6, 2, OLED_8X16);OLED_Update();
-    Motor_Init();                   OLED_ShowNum(0, 3, 7, 2, OLED_8X16);OLED_Update();
+    TIM2_PWM_Init();                OLED_ShowNum(0, 3, 7, 2, OLED_8X16);OLED_Update();
+    Motor_Init();                   OLED_ShowNum(0, 3, 8, 2, OLED_8X16);OLED_Update();
 ////    Encoder1_TIM3_Init();           OLED_ShowNum(0, 3, 8, 2, OLED_8X16);OLED_Update();
 ////    Encoder2_TIM4_Init();           OLED_ShowNum(0, 3, 9, 2, OLED_8X16);OLED_Update();
     
-    PID_System_Init();              OLED_ShowNum(0, 3,10, 2, OLED_8X16);OLED_Update();
+    PID_System_Init();              OLED_ShowNum(0, 3,9 , 2, OLED_8X16);OLED_Update();
     
-    LightSensor_Init();             OLED_ShowNum(0, 3,11, 2, OLED_8X16);OLED_Update();
+    LightSensor_Init();             OLED_ShowNum(0, 3,10, 2, OLED_8X16);OLED_Update();
     
 
 //===================================================================================================
