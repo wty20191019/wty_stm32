@@ -707,16 +707,6 @@
               <FilePath>.\Hardware\PWM.c</FilePath>
             </File>
             <File>
-              <FileName>IC_PWMI.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Hardware\IC_PWMI.c</FilePath>
-            </File>
-            <File>
-              <FileName>IC_PWMI.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\IC_PWMI.h</FilePath>
-            </File>
-            <File>
               <FileName>PID_system.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Hardware\PID_system.c</FilePath>
@@ -735,91 +725,6 @@
               <FileName>PC13_LED.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\Hardware\PC13_LED.h</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>hardware/hardware_I2C</GroupName>
-          <Files>
-            <File>
-              <FileName>hardware_I2C.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Hardware\hardware_I2C\hardware_I2C.c</FilePath>
-            </File>
-            <File>
-              <FileName>hardware_I2C.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\hardware_I2C\hardware_I2C.h</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>hardware/mpu6050dmp</GroupName>
-          <Files>
-            <File>
-              <FileName>dmpKey.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\MPU6050\dmpKey.h</FilePath>
-            </File>
-            <File>
-              <FileName>dmpmap.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\MPU6050\dmpmap.h</FilePath>
-            </File>
-            <File>
-              <FileName>inv_mpu.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Hardware\MPU6050\inv_mpu.c</FilePath>
-            </File>
-            <File>
-              <FileName>inv_mpu.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\MPU6050\inv_mpu.h</FilePath>
-            </File>
-            <File>
-              <FileName>inv_mpu_dmp_motion_driver.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Hardware\MPU6050\inv_mpu_dmp_motion_driver.c</FilePath>
-            </File>
-            <File>
-              <FileName>inv_mpu_dmp_motion_driver.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\MPU6050\inv_mpu_dmp_motion_driver.h</FilePath>
-            </File>
-            <File>
-              <FileName>mpu6050.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Hardware\MPU6050\mpu6050.c</FilePath>
-            </File>
-            <File>
-              <FileName>mpu6050.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\MPU6050\mpu6050.h</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>hardware/OLED_2</GroupName>
-          <Files>
-            <File>
-              <FileName>OLED.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Hardware\OLED_2\OLED.c</FilePath>
-            </File>
-            <File>
-              <FileName>OLED.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\OLED_2\OLED.h</FilePath>
-            </File>
-            <File>
-              <FileName>OLED_Data.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Hardware\OLED_2\OLED_Data.c</FilePath>
-            </File>
-            <File>
-              <FileName>OLED_Data.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\OLED_2\OLED_Data.h</FilePath>
             </File>
           </Files>
         </Group>

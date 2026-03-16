@@ -10,35 +10,13 @@
 #include "stdlib.h" 
 
 #include "PC13_LED.h"                   //Base    PC13
-
 #include "Serial.h"                     //Base    hardware_Serial   USART   TTL
 #include "Serial_2.h"                   //Base    hardware_Serial   USART   TTL
 
-#include "hardware_I2C.h"               //Base    hardware_I2Cx        (I2C1_I2C2)
-    
-    #include "OLED.h"                       //Base    (PB11) (PB10)   I2C2.h         OLED_2          //--no-multibyte-chars
-
-    //====mpu6050dmp====//                  
-    #include "mpu6050.h"                    //Base    (PB11) (PB10)   I2C2.h    inv_mpu.h
-    #include "inv_mpu.h"                    //Base                    I2C2.h    inv_mpu.h    mpu6050.h
-    
-    
 #include "PWM.h"                        //Base    TIM2_CH1(PA0)_CH2(PA1)
 #include "Motor.h"                      //Base    PWM.h     PWMA    (PA0)(PB4)(PB5)(PA1)(PA15)(PB3)
-
 #include "PID_system.h"                 //base     
-
 #include "LightSensor.h"
-
-
-
-//#include "Encoder.h"                    //Base    TIM3_CH1(PA67)    TIM4_CH1(PB67)    IC_PWMI.h 与 Encoder.h  只能起用一个
-//#include "key.h"                        //Base    (PB1 ) (PB11)
-//#include "IC_PWMI.h"                    //Base    TIM3_CH1(PA6 )    TIM4_CH1(PB6 )    IC_PWMI.h 与 Encoder.h  只能起用一个
-
-
-
-
 
 
 //===================================================================================================
@@ -90,11 +68,6 @@ float FloatValue_1 ;
 
 PID_t PID_differential_speed;
 
-
-
-
-
-
 //===================================================================================================
 // PID参数初始化
 //===================================================================================================
@@ -130,43 +103,6 @@ void PID_System_Init(void)
     
 }
 
-
-
-
-
-//////===================================================================================================
-////// Encoder测速任务               (2x25ms)
-//////===================================================================================================
-void Encoder_get_speed(void)
-{
-////    static uint16_t count_Encoder_get = 0;
-////    
-////    if(count_Encoder_get < 25)
-////    {
-////        Speed_A += Encoder1_TIM3_Encoder_Get();
-////        Speed_B += Encoder2_TIM4_Encoder_Get();
-////        count_Encoder_get++;
-////    }
-////    else
-////    {
-////        Speed_A /= 25;
-////        Speed_B /= 25;
-////        
-////        Speed_A_0=Speed_A;
-////        Speed_B_0=Speed_B;
-////        
-////        average_speed = (Speed_A_0 + Speed_B_0)/2;
-////        differential_speed = Speed_A_0 - Speed_B_0;
-////        
-////        Speed_A = 0;
-////        Speed_B = 0;
-////        count_Encoder_get = 0;
-////    }
-////    
-//////    Serial_Printf("[plot,%d,%d]",Speed_A_0,Speed_B_0);
-////////    Serial_Printf("[plot,%f,%f]",PID_differential_speed.Target,PID_differential_speed.Actual);    
-//////    Serial_Printf("[plot,%d]",Speed_A_0);
-}
 
 //===================================================================================================
 // 串口接收处理任务
@@ -267,9 +203,6 @@ void Serial_ProcessRxData(void)
 
 //                    PID_differential_speed.Target = RH ;
 
-                    
-                    
-                    
                     Serial_Printf("joystick,%d,%d,%d,%d\r\n", LH, LV, RH, RV);
                 }
                 else if (strcmp(Tag, "Pose") == 0)
@@ -301,68 +234,13 @@ void Serial_ProcessRxData(void)
 //===================================================================================================
 void Test_PC13_LED(void)
 {
-    
     PC13_LED_Turn();
-    
 }
-
-//===================================================================================================
-// MPU6050任务            (50ms)
-//===================================================================================================
-void MPU6050_PoseTask(void)
-{
-    MPU6050_DMP_Get_Data(   &recv_pose_mpu6050.Pitch,
-                            &recv_pose_mpu6050.Roll,
-                            &recv_pose_mpu6050.Yaw);
-                            
-//Serial_Printf("[plot,%f,%f,%f]",recv_pose_mpu6050.Pitch,recv_pose_mpu6050.Roll,recv_pose_mpu6050.Yaw ); 
-
-    
-
-
-}
-
-//===================================================================================================
-// OLED显示任务
-//===================================================================================================
-void OLED_DisplayTask(void)
-{
-    OLED_Clear(); 
-//------------------------------------
-    // OLED显示数字滚动                                                                         
-    static uint16_t i = 0;
-    OLED_ShowNum(i*8, 0, i, 1, OLED_8X16);
-    i++;
-    i = (i > 9 ? 0 : i);
-
-    // OLED显示mpu6050数据
-    OLED_ShowString(6*16, 8*3, "Pitch", OLED_6X8);
-    OLED_ShowFloatNum(6*15, 8*4, recv_pose_mpu6050.Pitch, 2, 2, OLED_6X8);
-    OLED_ShowString(6*0, 8*3, "Roll", OLED_6X8);
-    OLED_ShowFloatNum(6*0, 8*4, recv_pose_mpu6050.Roll, 2, 2, OLED_6X8);
-    OLED_ShowString(6*7 , 8*7, "Yaw", OLED_6X8);
-    OLED_ShowFloatNum(6*11, 8*7, recv_pose_mpu6050.Yaw, 2, 2, OLED_6X8);
-    
-    
-    
-    OLED_ShowNum(6*0, 8*0   , recv_Yaw  ,3  ,OLED_6X8);
-    OLED_ShowNum(6*0, 8*1   ,recv_Pitch ,3  ,OLED_6X8);
-    
-    
-//------------------------------------
-    OLED_Update();
-}
-
-
-
 //===================================================================================================
 // APP 任务                     (50ms)
 //===================================================================================================
 void APP (void)
 {
-
-
-
     PID_differential_speed.Actual = LightSensor_GetPos();
     PID_Update(&PID_differential_speed);
     
@@ -383,17 +261,7 @@ void APP (void)
 //                ,average_speed);
 
     Serial_Printf("[plot,%f,%f]",LightSensor_GetPos(),recv_pose_mpu6050.Yaw  );
-
-
-
-
-
-
 }
-
-
-
-
 
 int main(void)
 {
@@ -406,23 +274,23 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
 
     DWT_Delay_Init();
     SCH_Init();
-    I2C_QuickInit(I2C2, 400*1000);
-    OLED_Init();                    OLED_ShowNum(0, 3, 1, 2, OLED_8X16);OLED_Update();
-    PC13_LED_Init();                OLED_ShowNum(0, 3, 2, 2, OLED_8X16);OLED_Update();
-    MPU6050_Init();                 OLED_ShowNum(0, 3, 3, 2, OLED_8X16);OLED_Update();
-    MPU6050_DMP_Init();             OLED_ShowNum(0, 3, 4, 2, OLED_8X16);OLED_Update();
-    Serial_Init();                  OLED_ShowNum(0, 3, 5, 2, OLED_8X16);OLED_Update();
-    Serial2_Init();                 OLED_ShowNum(0, 3, 6, 2, OLED_8X16);OLED_Update();
-    
-    TIM2_PWM_Init();                OLED_ShowNum(0, 3, 7, 2, OLED_8X16);OLED_Update();
-    Motor_Init();                   OLED_ShowNum(0, 3, 8, 2, OLED_8X16);OLED_Update();
-////    Encoder1_TIM3_Init();           OLED_ShowNum(0, 3, 8, 2, OLED_8X16);OLED_Update();
-////    Encoder2_TIM4_Init();           OLED_ShowNum(0, 3, 9, 2, OLED_8X16);OLED_Update();
-    
-    PID_System_Init();              OLED_ShowNum(0, 3,9 , 2, OLED_8X16);OLED_Update();
-    
-    LightSensor_Init();             OLED_ShowNum(0, 3,10, 2, OLED_8X16);OLED_Update();
-    
+    PC13_LED_Init();
+    Serial_Init();
+    Serial2_Init();
+    TIM2_PWM_Init();
+    Motor_Init();
+    PID_System_Init();
+    LightSensor_Init();
+
+
+
+//    Encoder1_TIM3_Init();           OLED_ShowNum(0, 3, 8, 2, OLED_8X16);OLED_Update();
+//    Encoder2_TIM4_Init();           OLED_ShowNum(0, 3, 9, 2, OLED_8X16);OLED_Update();
+//    MPU6050_Init();                 OLED_ShowNum(0, 3, 3, 2, OLED_8X16);OLED_Update();
+//    MPU6050_DMP_Init();             OLED_ShowNum(0, 3, 4, 2, OLED_8X16);OLED_Update();
+//    I2C_QuickInit(I2C2, 400*1000);
+//    OLED_Init();                    OLED_ShowNum(0, 3, 1, 2, OLED_8X16);OLED_Update();
+
 
 //===================================================================================================
 //systick 调度器                                (0->1->2)
@@ -430,12 +298,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     
     SCH_AddTask(Serial_ProcessRxData    ,10     ,8      );
     SCH_AddTask(Test_PC13_LED           ,20     ,10     );
-    SCH_AddTask(MPU6050_PoseTask        ,50     ,7      );
-    SCH_AddTask(OLED_DisplayTask        ,20     ,8      );
     SCH_AddTask(APP                     ,20     ,9      );
-    
-    
-//    SCH_AddTask(Encoder_get_speed       ,2      ,8      );
 
 //===================================================================================================
 

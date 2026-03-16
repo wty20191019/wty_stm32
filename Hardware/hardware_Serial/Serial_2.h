@@ -37,6 +37,7 @@ uint8_t Serial2_Available(void);
 uint8_t Serial2_ReceiveByte(void);//=====
 void Serial2_Flush(void);
 
+
 // 发送相关函数
 void Serial2_SendByte(uint8_t Byte);//=====
 void Serial2_SendArray(uint8_t *Array, uint16_t Length);

@@ -25,3 +25,37 @@ int16_t Encoder2_TIM4_Encoder_Get(void);
 
 
 
+////////===================================================================================================
+//////// Encoder测速任务               (2x25ms)
+////////===================================================================================================
+//void Encoder_get_speed(void)
+//{
+//////    static uint16_t count_Encoder_get = 0;
+//////    
+//////    if(count_Encoder_get < 25)
+//////    {
+//////        Speed_A += Encoder1_TIM3_Encoder_Get();
+//////        Speed_B += Encoder2_TIM4_Encoder_Get();
+//////        count_Encoder_get++;
+//////    }
+//////    else
+//////    {
+//////        Speed_A /= 25;
+//////        Speed_B /= 25;
+//////        
+//////        Speed_A_0=Speed_A;
+//////        Speed_B_0=Speed_B;
+//////        
+//////        average_speed = (Speed_A_0 + Speed_B_0)/2;
+//////        differential_speed = Speed_A_0 - Speed_B_0;
+//////        
+//////        Speed_A = 0;
+//////        Speed_B = 0;
+//////        count_Encoder_get = 0;
+//////    }
+//////    
+////////    Serial_Printf("[plot,%d,%d]",Speed_A_0,Speed_B_0);
+//////////    Serial_Printf("[plot,%f,%f]",PID_differential_speed.Target,PID_differential_speed.Actual);    
+////////    Serial_Printf("[plot,%d]",Speed_A_0);
+//}
+

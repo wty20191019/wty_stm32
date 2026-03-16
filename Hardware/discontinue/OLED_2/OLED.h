@@ -1,6 +1,39 @@
 #ifndef __OLED_H
 #define __OLED_H
 
+////===================================================================================================
+//// OLED显示任务
+////===================================================================================================
+//void OLED_DisplayTask(void)
+//{
+//    OLED_Clear(); 
+////------------------------------------
+//    // OLED显示数字滚动                                                                         
+//    static uint16_t i = 0;
+//    OLED_ShowNum(i*8, 0, i, 1, OLED_8X16);
+//    i++;
+//    i = (i > 9 ? 0 : i);
+
+//    // OLED显示mpu6050数据
+//    OLED_ShowString(6*16, 8*3, "Pitch", OLED_6X8);
+//    OLED_ShowFloatNum(6*15, 8*4, recv_pose_mpu6050.Pitch, 2, 2, OLED_6X8);
+//    OLED_ShowString(6*0, 8*3, "Roll", OLED_6X8);
+//    OLED_ShowFloatNum(6*0, 8*4, recv_pose_mpu6050.Roll, 2, 2, OLED_6X8);
+//    OLED_ShowString(6*7 , 8*7, "Yaw", OLED_6X8);
+//    OLED_ShowFloatNum(6*11, 8*7, recv_pose_mpu6050.Yaw, 2, 2, OLED_6X8);
+//    
+//    
+//    
+//    OLED_ShowNum(6*0, 8*0   , recv_Yaw  ,3  ,OLED_6X8);
+//    OLED_ShowNum(6*0, 8*1   ,recv_Pitch ,3  ,OLED_6X8);
+//    
+//    
+////------------------------------------
+//    OLED_Update();
+//}
+
+
+
 #include <stdint.h>
 #include "OLED_Data.h"
 #include "stm32f10x.h"

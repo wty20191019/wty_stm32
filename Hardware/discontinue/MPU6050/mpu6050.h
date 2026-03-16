@@ -2,6 +2,23 @@
 #define _MPU6050_H_
 #include "sys.h"
 
+//===================================================================================================
+// MPU6050任务            (50ms)
+//===================================================================================================
+//void MPU6050_PoseTask(void)
+//{
+//    MPU6050_DMP_Get_Data(   &recv_pose_mpu6050.Pitch,
+//                            &recv_pose_mpu6050.Roll,
+//                            &recv_pose_mpu6050.Yaw);
+//                            
+////Serial_Printf("[plot,%f,%f,%f]",recv_pose_mpu6050.Pitch,recv_pose_mpu6050.Roll,recv_pose_mpu6050.Yaw ); 
+
+//    
+
+
+//}
+
+
 
 #define     MPU_SAMPLE_RATE_REG 0X19        //采样频率分频器
 #define     MPU_CFG_REG         0X1A        //配置寄存器
