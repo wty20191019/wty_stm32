@@ -56,7 +56,7 @@ void Serial3_Init(void)
     /* NVIC配置 */
     NVIC_InitTypeDef NVIC_InitStructure;
     NVIC_InitStructure.NVIC_IRQChannel = USART3_IRQn;
-    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 5; // 优先级可根据系统调整
+    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 4; // 优先级可根据系统调整
     NVIC_InitStructure.NVIC_IRQChannelSubPriority = 0;
     NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;
     NVIC_Init(&NVIC_InitStructure);

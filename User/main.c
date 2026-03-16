@@ -14,6 +14,8 @@
 #include "Serial_2.h"                   //Base    hardware_Serial   USART   TTL
 #include "Serial_3.h"                   //Base    hardware_Serial   USART   TTL
 
+#include "jy60.h"                       //Base    Serial_3.h
+
 #include "PWM.h"                        //Base    TIM2_CH1(PA0)_CH2(PA1)
 #include "Motor.h"                      //Base    PWM.h     PWMA    (PA0)(PB4)(PB5)(PA1)(PA15)(PB3)
 #include "PID_system.h"                 //base     
@@ -100,10 +102,29 @@ void PID_System_Init(void)
     PID_differential_speed.OutMin = -500.0f;    // 输出最小值
     
 }
+//===================================================================================================
+// 串口1接收jy60 任务            (50ms)
+//===================================================================================================
+void jy60_PoseTask(void)
+{
 
+    //接收并解析串口数据
+    JY60_ReceiveData();
+
+    // 检查是否完成一次角度数据更新
+    if (JY60_DataReady())
+    {
+        JY60_Data_t data;
+        JY60_GetData(&data);
+
+        Serial_Printf("[plot,%f,%f,%f]",data.Angle[0],data.Angle[1],data.Angle[2]);
+    }
+
+
+}
 
 //===================================================================================================
-// 串口接收处理任务
+// 串口1接收处理任务
 //===================================================================================================
 void Serial_ProcessRxData(void)
 {
@@ -233,7 +254,7 @@ void Serial_ProcessRxData(void)
 void Test_PC13_LED(void)
 {
     PC13_LED_Turn();
-//    Serial_Printf("%c\r\n", Serial3_ReceiveByte() );
+    //Serial_Printf("%c\r\n", Serial3_ReceiveByte() );
     
 }
 //===================================================================================================
@@ -280,6 +301,8 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     Serial2_Init();
     Serial3_Init();
     
+    JY60_Init();
+    
     TIM2_PWM_Init();
     Motor_Init();
     PID_System_Init();
@@ -297,10 +320,11 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
 //===================================================================================================
 //systick 调度器                                (0->1->2)
 //=============|函数====================|周期===|优先级=|============================================
-    
+
+    //SCH_AddTask(jy60_PoseTask           ,100    ,7      );
     SCH_AddTask(Serial_ProcessRxData    ,10     ,8      );
-    SCH_AddTask(Test_PC13_LED           ,20     ,10     );
     SCH_AddTask(APP                     ,20     ,9      );
+    SCH_AddTask(Test_PC13_LED           ,20     ,10     );
 
 //===================================================================================================
 
@@ -310,7 +334,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
         SCH_Dispatch();// 启动调度器
         //__WFI();
         //===========================
-        
+        //jy60_PoseTask();
         
     }
 }
