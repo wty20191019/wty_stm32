@@ -12,6 +12,7 @@
 #include "PC13_LED.h"                   //Base    PC13
 #include "Serial.h"                     //Base    hardware_Serial   USART   TTL
 #include "Serial_2.h"                   //Base    hardware_Serial   USART   TTL
+#include "Serial_3.h"                   //Base    hardware_Serial   USART   TTL
 
 #include "PWM.h"                        //Base    TIM2_CH1(PA0)_CH2(PA1)
 #include "Motor.h"                      //Base    PWM.h     PWMA    (PA0)(PB4)(PB5)(PA1)(PA15)(PB3)
@@ -23,8 +24,6 @@
 // 变量定义
 //===================================================================================================
 
-#define PI 3.141592653589793
-
 typedef struct
 {
     float Pitch;
@@ -32,7 +31,6 @@ typedef struct
     float Yaw;
 } pose_of_Pitch_Roll_Yaw;
 
-pose_of_Pitch_Roll_Yaw recv_pose_mpu6050;
 
 int16_t recv_Yaw;
 int16_t recv_Pitch; 
@@ -134,7 +132,7 @@ void Serial_ProcessRxData(void)
                 
                 // 打印接收到的完整帧内容
                 Serial_Printf("[%s]\r\n", rxBuffer);
-                //Serial2_Printf("[%s]\r\n", rxBuffer);
+                //Serial3_Printf("[%s]\r\n", rxBuffer);
                 
                 // 解析帧内容
                 char *Tag = strtok((char *)rxBuffer, ",");
@@ -235,6 +233,8 @@ void Serial_ProcessRxData(void)
 void Test_PC13_LED(void)
 {
     PC13_LED_Turn();
+//    Serial_Printf("%c\r\n", Serial3_ReceiveByte() );
+    
 }
 //===================================================================================================
 // APP 任务                     (50ms)
@@ -275,13 +275,15 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     DWT_Delay_Init();
     SCH_Init();
     PC13_LED_Init();
+    
     Serial_Init();
     Serial2_Init();
+    Serial3_Init();
+    
     TIM2_PWM_Init();
     Motor_Init();
     PID_System_Init();
     LightSensor_Init();
-
 
 
 //    Encoder1_TIM3_Init();           OLED_ShowNum(0, 3, 8, 2, OLED_8X16);OLED_Update();
@@ -309,7 +311,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
         //__WFI();
         //===========================
         
-        //Serial_Printf("%c\r\n", Serial2_ReceiveByte() );
+        
     }
 }
 

@@ -751,6 +751,16 @@
               <FileType>5</FileType>
               <FilePath>.\Hardware\hardware_Serial\Serial_2.h</FilePath>
             </File>
+            <File>
+              <FileName>Serial_3.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Hardware\hardware_Serial\Serial_3.c</FilePath>
+            </File>
+            <File>
+              <FileName>Serial_3.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardware\hardware_Serial\Serial_3.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
