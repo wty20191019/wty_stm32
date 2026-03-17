@@ -26,12 +26,16 @@
 // 变量定义
 //===================================================================================================
 
-typedef struct
-{
-    float Pitch;
-    float Roll;
-    float Yaw;
-} pose_of_Pitch_Roll_Yaw;
+//typedef struct
+//{
+//    float Pitch;
+//    float Roll;
+//    float Yaw;
+//} pose_of_Pitch_Roll_Yaw;
+
+
+JY60_Data_t imu_data;
+
 
 
 int16_t recv_Yaw;
@@ -108,17 +112,38 @@ void PID_System_Init(void)
 void jy60_PoseTask(void)
 {
 
-    //接收并解析串口数据
+
+    // 持续接收数据
     JY60_ReceiveData();
-
-    // 检查是否完成一次角度数据更新
-    if (JY60_DataReady())
+    
+    // 检查是否有新数据
+    if(JY60_DataReady())
     {
-        JY60_Data_t data;
-        JY60_GetData(&data);
-
-        Serial_Printf("[plot,%f,%f,%f]",data.Angle[0],data.Angle[1],data.Angle[2]);
+        // 获取处理后的数据
+        JY60_GetData(&imu_data);
+        
+        // 使用数据
+        // Roll角: imu_data.Angle[0]
+        // Pitch角: imu_data.Angle[1] 
+        // Yaw角: imu_data.Angle[2]
+        // X加速度: imu_data.Acc[0]
+        // Y加速度: imu_data.Acc[1]
+        // Z加速度: imu_data.Acc[2]
+        // X角速度: imu_data.Gyro[0]
+        // Y角速度: imu_data.Gyro[1]
+        // Z角速度: imu_data.Gyro[2]
+        // 温度: imu_data.Temperature
+        // 电压: imu_data.Voltage
+        // 版本号: imu_data.Version
+        
+        
+        Serial_Printf("[plot,%f,%f,%f]"
+                ,imu_data.Angle[1]
+                ,imu_data.Angle[0]
+                ,imu_data.Angle[2]);
+        
     }
+
 
 
 }
@@ -301,7 +326,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     Serial2_Init();
     Serial3_Init();
     
-    JY60_Init();
+    JY60_Init(); JY60_ZeroZAxis();
     
     TIM2_PWM_Init();
     Motor_Init();
@@ -321,7 +346,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
 //systick 调度器                                (0->1->2)
 //=============|函数====================|周期===|优先级=|============================================
 
-    //SCH_AddTask(jy60_PoseTask           ,100    ,7      );
+    SCH_AddTask(jy60_PoseTask           ,10     ,7      );
     SCH_AddTask(Serial_ProcessRxData    ,10     ,8      );
     SCH_AddTask(APP                     ,20     ,9      );
     SCH_AddTask(Test_PC13_LED           ,20     ,10     );

@@ -35,11 +35,11 @@ void Serial3_Init(void);
 
 // 接收相关函数
 uint8_t Serial3_Available(void);
-uint8_t Serial3_ReceiveByte(void);
+uint8_t Serial3_ReceiveByte(void);//读取一个字节
 void Serial3_Flush(void);
 
 // 发送相关函数
-void Serial3_SendByte(uint8_t Byte);
+void Serial3_SendByte(uint8_t Byte);//发送一个字节
 void Serial3_SendArray(uint8_t *Array, uint16_t Length);
 void Serial3_SendString(char *String);
 void Serial3_SendNumber(uint32_t Number, uint8_t Length);
