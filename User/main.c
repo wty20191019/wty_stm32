@@ -26,49 +26,35 @@
 // 变量定义
 //===================================================================================================
 
-//typedef struct
-//{
-//    float Pitch;
-//    float Roll;
-//    float Yaw;
-//} pose_of_Pitch_Roll_Yaw;
+
+typedef enum {
+    ON  = 1,
+    OFF = 0,
+} RunState_type;
 
 
+RunState_type RunState_APP_track_line = OFF;
+RunState_type RunState_APP_track_Pose = OFF;
 
-
-int16_t recv_Yaw;
-int16_t recv_Pitch; 
 
 
 // 串口接收帧解析状态变量
 uint8_t     rxBuffer[64];                   // 帧解析缓冲区大小 64
 uint8_t     inFrame;                        // 帧接收状态：0-未在帧内，1-正在接收帧  
 uint16_t    rxIndex;                        // 帧数据索引
-uint8_t     RE_tast;
-
-
-int16_t Speed_A_0;
-int16_t Speed_B_0;
-int16_t Speed_A;
-int16_t Speed_B;
-int16_t average_speed;
-int16_t differential_speed;
-
-
 
 int16_t LH ;
 int16_t LV ;
 int16_t RH ;
 int16_t RV ;
 
-float FloatValue_1 ;
+JY60_AngleData_t* JY60_angle ;
 
+int16_t recv_Yaw;
+int16_t recv_Pitch; 
 
-
-//float c_differential_speed ;
-//PID_t PID_average_speed;
-
-PID_t PID_differential_speed_track;
+PID_t PID_differential_speed_track_line;
+PID_t PID_differential_speed_track_Pose;
 
 //===================================================================================================
 // PID参数初始化
@@ -76,21 +62,33 @@ PID_t PID_differential_speed_track;
 void PID_System_Init(void)
 {
 
-
+    // PID_differential_speed_track_line
+    PID_differential_speed_track_line.Target = 0.0f;       // 目标值
+    PID_differential_speed_track_line.Actual = 0.0f;       // 实际值
+    PID_differential_speed_track_line.Out = 0.0f;          // 输出值
+    PID_differential_speed_track_line.Kp = 3.723f;         // 比例系数
+    PID_differential_speed_track_line.Ki = 0.0002f;        // 积分系数
+    PID_differential_speed_track_line.Kd = 17.33102f;      // 微分系数
+    PID_differential_speed_track_line.Error0 = 0.0f;       // 本次误差
+    PID_differential_speed_track_line.Error1 = 0.0f;       // 上次误差
+    PID_differential_speed_track_line.ErrorInt = 0.0f;     // 误差积分
+    PID_differential_speed_track_line.OutMax = 500.0f;     // 输出最大值
+    PID_differential_speed_track_line.OutMin = -500.0f;    // 输出最小值
     
     
-    // PID_differential_speed_track
-    PID_differential_speed_track.Target = 0.0f;       // 目标值
-    PID_differential_speed_track.Actual = 0.0f;       // 实际值
-    PID_differential_speed_track.Out = 0.0f;          // 输出值
-    PID_differential_speed_track.Kp = 3.723f;         // 比例系数
-    PID_differential_speed_track.Ki = 0.0002f;        // 积分系数
-    PID_differential_speed_track.Kd = 17.33102f;      // 微分系数
-    PID_differential_speed_track.Error0 = 0.0f;       // 本次误差
-    PID_differential_speed_track.Error1 = 0.0f;       // 上次误差
-    PID_differential_speed_track.ErrorInt = 0.0f;     // 误差积分
-    PID_differential_speed_track.OutMax = 500.0f;     // 输出最大值
-    PID_differential_speed_track.OutMin = -500.0f;    // 输出最小值
+    
+    PID_differential_speed_track_Pose.Target = 0.0f;       // 目标值
+    PID_differential_speed_track_Pose.Actual = 0.0f;       // 实际值
+    PID_differential_speed_track_Pose.Out = 0.0f;          // 输出值
+    PID_differential_speed_track_Pose.Kp = 3.723f;         // 比例系数
+    PID_differential_speed_track_Pose.Ki = 0.0002f;        // 积分系数
+    PID_differential_speed_track_Pose.Kd = 17.33102f;      // 微分系数
+    PID_differential_speed_track_Pose.Error0 = 0.0f;       // 本次误差
+    PID_differential_speed_track_Pose.Error1 = 0.0f;       // 上次误差
+    PID_differential_speed_track_Pose.ErrorInt = 0.0f;     // 误差积分
+    PID_differential_speed_track_Pose.OutMax = 500.0f;     // 输出最大值
+    PID_differential_speed_track_Pose.OutMin = -500.0f;    // 输出最小值
+    
     
 }
 //===================================================================================================
@@ -104,11 +102,9 @@ void jy60_PoseTask(void)
         
         JY60_ParseData();
         
+        JY60_angle = JY60_GetAngleData();
         
-        JY60_AngleData_t* angle = JY60_GetAngleData();
-        
-        
-        Serial_Printf("[plot,%.1f]",angle->yaw);
+        Serial_Printf("[plot,%.1f]",JY60_angle->yaw);
     }
     
 }
@@ -118,9 +114,9 @@ void jy60_PoseTask(void)
 //===================================================================================================
 void Serial_ProcessRxData(void)
 {
-    static uint8_t rxBuffer[128];
+    static uint8_t  rxBuffer[128];
     static uint16_t rxIndex = 0;
-    static uint8_t inFrame = 0;
+    static uint8_t  inFrame = 0;
     
     // 循环处理所有接收到的数据
     while(Serial_Available() > 0)
@@ -148,22 +144,30 @@ void Serial_ProcessRxData(void)
                 // 解析帧内容
                 char *Tag = strtok((char *)rxBuffer, ",");
                 
+                
+                //=======key=======
                 if (strcmp(Tag, "key") == 0)
                 {
                     char *Name = strtok(NULL, ",");
                     char *Action = strtok(NULL, ",");
                     
-                    if (strcmp(Name, "1") == 0 && strcmp(Action, "up") == 0)
+                    if (strcmp(Name, "1") == 0 && strcmp(Action, "down") == 0)
+                    {
+                        Serial_Printf("key,1,down\r\n");
+                        RunState_APP_track_line = ON ;
+
+                    }
+                    else if (strcmp(Name, "1") == 0 && strcmp(Action, "up") == 0)
                     {
                         Serial_Printf("key,1,up\r\n");
-                        RE_tast++;
-                        Serial_Printf("%d\r\n", RE_tast);
+                        RunState_APP_track_line = OFF ;
                     }
-                    else if (strcmp(Name, "2") == 0 && strcmp(Action, "down") == 0)
-                    {
-                        Serial_Printf("key,2,down\r\n");
-                    }
+                    
+                    
                 }
+                
+                
+                //=======slider=======
                 else if (strcmp(Tag, "slider") == 0)
                 {
                     char *Name = strtok(NULL, ",");
@@ -172,48 +176,53 @@ void Serial_ProcessRxData(void)
                     if (strcmp(Name, "1") == 0)
                     {
                         //float FloatValue_1 = atoi(Value);
-                        FloatValue_1 = atoi(Value);
+                        float FloatValue_1 = atoi(Value);
                         Serial_Printf("slider,1,%d\r\n", FloatValue_1);
-                        //PID_differential_speed_track.Kp=FloatValue_1;
+                        
+                        PID_differential_speed_track_Pose.Target=FloatValue_1;
                         
                     }
                     else if (strcmp(Name, "2") == 0)
                     {
                         float FloatValue_2 = atof(Value);
                         Serial_Printf("slider,2,%f\r\n", FloatValue_2);
-                        PID_differential_speed_track.Kp=FloatValue_2;
                         
+                        PID_differential_speed_track_line.Kp=FloatValue_2;
                         
                     }
                     else if (strcmp(Name, "3") == 0)
                     {
                         float FloatValue_3 = atof(Value);
                         Serial_Printf("slider,3,%f\r\n", FloatValue_3);
-                        PID_differential_speed_track.Ki = FloatValue_3;
+                        
+                        PID_differential_speed_track_line.Ki = FloatValue_3;
+                        
                     }
                     else if (strcmp(Name, "4") == 0)
                     {
                         float FloatValue_4 = atof(Value);
                         Serial_Printf("slider,4,%f\r\n", FloatValue_4);
-                        PID_differential_speed_track.Kd = FloatValue_4;
+                        
+                        PID_differential_speed_track_line.Kd = FloatValue_4;
+                        
                     }
                 }
+                
+                
+                
+                //=======joystick=======
                 else if (strcmp(Tag, "joystick") == 0)
                 {
-                     LH = atoi(strtok(NULL, ","));
-                     LV = atoi(strtok(NULL, ","));
-                     RH = atoi(strtok(NULL, ","));
-                     RV = atoi(strtok(NULL, ","));
+                    LH = atoi(strtok(NULL, ","));
+                    LV = atoi(strtok(NULL, ","));
+                    RH = atoi(strtok(NULL, ","));
+                    RV = atoi(strtok(NULL, ","));
                     
-                    
-//                    Motor_Set_TIM2_ch1_PWMA( LV-RH);
-//                    Motor_Set_TIM2_ch2_PWMB( LV+RH);
-//                    PID_average_speed.Target      = LV ;
-
-//                    PID_differential_speed_track.Target = RH ;
-
                     Serial_Printf("joystick,%d,%d,%d,%d\r\n", LH, LV, RH, RV);
                 }
+                
+                
+                //=======Pose=======
                 else if (strcmp(Tag, "Pose") == 0)
                 {
                     recv_Yaw= atoi(strtok(NULL, ","));
@@ -250,24 +259,51 @@ void Test_PC13_LED(void)
 //===================================================================================================
 // APP 任务                     (50ms)
 //===================================================================================================
+void APP_track_line(int16_t speed)
+{
+    if(speed>0)
+    {
+        PID_differential_speed_track_line.Actual = LightSensor_GetPos();
+        PID_Update(&PID_differential_speed_track_line);
+        
+        Motor_Set_TIM2_ch1_PWMA(speed + PID_differential_speed_track_line.Out);
+        Motor_Set_TIM2_ch2_PWMB(speed - PID_differential_speed_track_line.Out);
+     }
+     else
+     {
+        Motor_Set_TIM2_ch1_PWMA(0);
+        Motor_Set_TIM2_ch2_PWMB(0);
+     }
+}
+
+void APP_track_Pose(int16_t speed)
+{
+    if(speed>0)
+    {
+        PID_differential_speed_track_Pose.Actual = JY60_angle->yaw;
+        PID_Update(&PID_differential_speed_track_Pose);
+        
+        Motor_Set_TIM2_ch1_PWMA(speed + PID_differential_speed_track_Pose.Out);
+        Motor_Set_TIM2_ch2_PWMB(speed - PID_differential_speed_track_Pose.Out);
+     }
+     else
+     {
+        Motor_Set_TIM2_ch1_PWMA(0);
+        Motor_Set_TIM2_ch2_PWMB(0);
+     }
+}
+
+
+
 void APP (void)
 {
-    PID_differential_speed_track.Actual = LightSensor_GetPos();
-    PID_Update(&PID_differential_speed_track);
-    
-    Motor_Set_TIM2_ch1_PWMA(FloatValue_1+ PID_differential_speed_track.Out);
-    Motor_Set_TIM2_ch2_PWMB(FloatValue_1- PID_differential_speed_track.Out);
+
+
+    if(RunState_APP_track_line==ON)     {APP_track_line(500);}      else {APP_track_line(0);}
+    if(RunState_APP_track_Pose==ON)     {APP_track_Pose(500);}      else {APP_track_Pose(0);}
 
 }
 
-void APP_track (void)
-{
-    PID_differential_speed_track.Actual = LightSensor_GetPos();
-    PID_Update(&PID_differential_speed_track);
-    
-    Motor_Set_TIM2_ch1_PWMA(FloatValue_1+ PID_differential_speed_track.Out);
-    Motor_Set_TIM2_ch2_PWMB(FloatValue_1- PID_differential_speed_track.Out);
-}
 
 
 int main(void)
@@ -310,17 +346,16 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     SCH_AddTask(jy60_PoseTask           ,10     ,7      );
     SCH_AddTask(Serial_ProcessRxData    ,10     ,8      );
     SCH_AddTask(APP                     ,20     ,9      );
-    SCH_AddTask(Test_PC13_LED           ,20     ,10     );
+    SCH_AddTask(Test_PC13_LED           ,20     ,10     );      
 
 //===================================================================================================
 
     while(1)
     {
-        //===========================
-        SCH_Dispatch();// 启动调度器
-        //__WFI();
-        //===========================
         
+        //启动调度器=================
+        SCH_Dispatch();
+        //===========================
         
     }
 }
