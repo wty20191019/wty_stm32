@@ -26,8 +26,9 @@ void SCH_Init(void)
     task_count = 0;
     systick_cnt = 0;
     
-    // 配置SysTick 1ms中断
+    // 配置SysTick为1ms时基
     SysTick_Config(SystemCoreClock / 1000);
+    
 }
 
 
