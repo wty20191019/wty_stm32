@@ -1,6 +1,9 @@
 #ifndef __SERIAL_3_H
 #define __SERIAL_3_H
 
+//Base    hardware_Serial3   USART   TTL     B10 B11
+
+
 #include "stm32f10x.h"
 #include <stdio.h>
 #include <stdarg.h>

@@ -1,6 +1,8 @@
 #ifndef __LIGHT_SENSOR_H
 #define __LIGHT_SENSOR_H
 
+//base    A4 A5 A6 A7 B1 B0 C15 C14
+
 #include "stm32f10x.h"
 
 void LightSensor_Init(void);

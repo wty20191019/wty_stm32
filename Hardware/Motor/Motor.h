@@ -4,12 +4,12 @@
 //===============================
 /*
 PWMA    (PA0 )      ch1
-AN1     (PB4 )
-AN2     (PB5 )
+AN1     (PB8 )
+AN2     (PB9 )
 
 PWMB    (PA1 )      ch2
-BN1     (PA15)
-BN2     (PB3 )
+BN1     (PA14)
+BN2     (PB15)
 
 
 

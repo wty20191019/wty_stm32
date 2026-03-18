@@ -5,8 +5,8 @@
 
 
 void Key_Init(void);
-uint8_t ReadInputDataBit_GPIOB_Pin_1(void);
-uint8_t ReadInputDataBit_GPIOB_Pin_11(void);
+uint8_t ReadInputDataBit_GPIOB_Pin_12(void);
+uint8_t ReadInputDataBit_GPIOB_Pin_13(void);
 
 
 #endif

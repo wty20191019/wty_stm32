@@ -1,6 +1,11 @@
 #ifndef __SERIAL_2_H
 #define __SERIAL_2_H
 
+
+//Base    hardware_Serial2   USART   TTL     A2  A3
+
+
+
 #include "stm32f10x.h"
 #include <stdio.h>
 #include <stdarg.h>

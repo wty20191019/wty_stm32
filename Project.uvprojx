@@ -337,7 +337,7 @@
               <MiscControls>--no-multibyte-chars</MiscControls>
               <Define>USE_STDPERIPH_DRIVER</Define>
               <Undefine></Undefine>
-              <IncludePath>.\Start;.\Library;.\User;.\System;.\Hardware;.\Hardware\MPU6050;.\Hardware\OLED_2;.\Hardware\hardware_I2C;.\Hardware\hardware_AD;.\Hardware\hardware_AD_DMA;.\Hardware\hardware_Serial;.\Hardware\Motor;.\Hardware\LightSensor;.\Hardware\hardware_JY60</IncludePath>
+              <IncludePath>.\Start;.\Library;.\User;.\System;.\Hardware;.\Hardware\MPU6050;.\Hardware\OLED_2;.\Hardware\hardware_I2C;.\Hardware\hardware_AD;.\Hardware\hardware_AD_DMA;.\Hardware\hardware_Serial;.\Hardware\Motor;.\Hardware\LightSensor;.\Hardware\hardware_JY60;.\Hardware\key</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -687,16 +687,6 @@
           <GroupName>Hardware</GroupName>
           <Files>
             <File>
-              <FileName>Key.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Hardware\Key.c</FilePath>
-            </File>
-            <File>
-              <FileName>Key.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\Key.h</FilePath>
-            </File>
-            <File>
               <FileName>PWM.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\Hardware\PWM.h</FilePath>
@@ -725,6 +715,21 @@
               <FileName>PC13_LED.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\Hardware\PC13_LED.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Hardware\key</GroupName>
+          <Files>
+            <File>
+              <FileName>Key.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Hardware\key\Key.c</FilePath>
+            </File>
+            <File>
+              <FileName>Key.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardware\key\Key.h</FilePath>
             </File>
           </Files>
         </Group>
@@ -760,6 +765,46 @@
               <FileName>Serial_3.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\Hardware\hardware_Serial\Serial_3.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Hardware\hardware_I2C</GroupName>
+          <Files>
+            <File>
+              <FileName>hardware_I2C.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Hardware\hardware_I2C\hardware_I2C.c</FilePath>
+            </File>
+            <File>
+              <FileName>hardware_I2C.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardware\hardware_I2C\hardware_I2C.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Hardware\OLED_2</GroupName>
+          <Files>
+            <File>
+              <FileName>OLED.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Hardware\OLED_2\OLED.c</FilePath>
+            </File>
+            <File>
+              <FileName>OLED_Data.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Hardware\OLED_2\OLED_Data.c</FilePath>
+            </File>
+            <File>
+              <FileName>OLED.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardware\OLED_2\OLED.h</FilePath>
+            </File>
+            <File>
+              <FileName>OLED_Data.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardware\OLED_2\OLED_Data.h</FilePath>
             </File>
           </Files>
         </Group>

@@ -7,19 +7,26 @@
 #include "DWT_Delay.h"                  //Base    DWT
 #include "math.h"
 #include "string.h"
-#include "stdlib.h" 
+#include "stdlib.h"
+
+#include "key.h"                        //Base    B12 B13
 
 #include "PC13_LED.h"                   //Base    PC13
-#include "Serial.h"                     //Base    hardware_Serial   USART   TTL
-#include "Serial_2.h"                   //Base    hardware_Serial   USART   TTL
-#include "Serial_3.h"                   //Base    hardware_Serial   USART   TTL
+
+#include "hardware_I2C.h"
+#include "OLED.h"                       //Base    hardware_I2C2.h  B6 B7
+
+#include "Serial.h"                     //Base    hardware_Serial1   USART   TTL     A9  A10
+#include "Serial_2.h"                   //Base    hardware_Serial2   USART   TTL     A2  A3
+#include "Serial_3.h"                   //Base    hardware_Serial3   USART   TTL     B10 B11
 
 #include "jy60.h"                       //Base    Serial_3.h
 
 #include "PWM.h"                        //Base    TIM2_CH1(PA0)_CH2(PA1)
-#include "Motor.h"                      //Base    PWM.h     PWMA    (PA0)(PB4)(PB5)(PA1)(PA15)(PB3)
-#include "PID_system.h"                 //base     
-#include "LightSensor.h"
+#include "Motor.h"                      //Base    PWM.h  TIM2_    H1(PA0)PB8 PB9   CH2(PA1PA14 PB15
+
+#include "PID_system.h"                 //base
+#include "LightSensor.h"                //base    A4 A5 A6 A7 B1 B0 C15 C14 
 
 
 //===================================================================================================
@@ -27,14 +34,12 @@
 //===================================================================================================
 
 
-typedef enum {
-    ON  = 1,
-    OFF = 0,
-} RunState_type;
 
 
-RunState_type RunState_APP_track_line = OFF;
-RunState_type RunState_APP_track_Pose = OFF;
+uint8_t RunState_APP_track_line = 0;
+uint8_t RunState_APP_track_Pose = 0;
+uint8_t keyState_key12 = 0;
+uint8_t keyState_key13 = 0;
 
 
 
@@ -91,6 +96,9 @@ void PID_System_Init(void)
     
     
 }
+
+
+
 //===================================================================================================
 // 串口3接收jy60 任务            (50ms)
 //===================================================================================================
@@ -105,7 +113,7 @@ void jy60_PoseTask(void)
         
         JY60_angle = JY60_GetAngleData();
         
-        Serial_Printf("[plot,%.1f]\r\n",JY60_angle->yaw);
+        //Serial_Printf("[plot,%.1f]\r\n",JY60_angle->yaw);
     }
     
 }
@@ -155,16 +163,25 @@ void Serial_ProcessRxData(void)
                     if (strcmp(Name, "1") == 0 && strcmp(Action, "down") == 0)
                     {
                         Serial_Printf("key,1,down\r\n");
-                        RunState_APP_track_line = ON ;
+                        RunState_APP_track_line = 1 ;
+                        Serial_Printf("%D\r\n",RunState_APP_track_line);
 
                     }
                     else if (strcmp(Name, "1") == 0 && strcmp(Action, "up") == 0)
                     {
                         Serial_Printf("key,1,up\r\n");
-                        RunState_APP_track_line = OFF ;
+                        RunState_APP_track_line = 0 ;
                     }
-                    
-                    
+                    else if (strcmp(Name, "2") == 0 && strcmp(Action, "down") == 0)
+                    {
+                        Serial_Printf("key,2,down\r\n");
+                        RunState_APP_track_Pose = 1 ;
+                    }
+                    else if (strcmp(Name, "2") == 0 && strcmp(Action, "up") == 0)
+                    {
+                        Serial_Printf("key,2,up\r\n");
+                        RunState_APP_track_Pose = 0 ;
+                    }
                 }
                 
                 
@@ -257,6 +274,7 @@ void Test_PC13_LED(void)
     //Serial_Printf("%c\r\n", Serial3_ReceiveByte() );
     
 }
+
 //===================================================================================================
 // APP 任务                     (50ms)
 //===================================================================================================
@@ -294,17 +312,33 @@ void APP_track_Pose(int16_t speed)
      }
 }
 
+void APP_OLED_Display(void)
+{
+    OLED_Clear(); 
+//------------------------------------
+    // OLED显示数字滚动                                                                         
+    static uint16_t i = 0;
+    OLED_ShowNum(i*6, 0, i, 2, OLED_6X8);
+    i++;
+    i = (i > 20 ? 0 : i);
+    
+    //OLED_ShowFloatNum(0*8,0*8,1.2,2,1,OLED_6X8);
+    
+    
+    
+//------------------------------------
+    OLED_Update();
+}
+
 
 
 void APP (void)
 {
-
-
-    if      (RunState_APP_track_line==ON)       {APP_track_line(500);}
-    else if (RunState_APP_track_line==OFF)      {APP_track_line(0);}
     
-    else if (RunState_APP_track_Pose==ON)       {APP_track_Pose(500);}
-    else if (RunState_APP_track_Pose==OFF)      {APP_track_Pose(0);}
+    APP_OLED_Display();
+    if(RunState_APP_track_line == 1 ){APP_track_line(500);}
+    else{APP_track_line(0);}
+    
 
 }
 
@@ -322,6 +356,9 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     DWT_Delay_Init();
     SCH_Init();
     PC13_LED_Init();
+    
+    I2C_QuickInit(I2C1,400000);
+    OLED_Init();
     
     Serial_Init();
     Serial2_Init();
@@ -347,10 +384,10 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
 //systick 调度器                                (0->1->2)
 //=============|函数====================|周期===|优先级=|============================================
 
-    SCH_AddTask(jy60_PoseTask           ,10000     ,7      );
-    SCH_AddTask(Serial_ProcessRxData    ,10000     ,8      );
-    SCH_AddTask(APP                     ,20000     ,9      );
-    SCH_AddTask(Test_PC13_LED           ,20000     ,10     );      
+    SCH_AddTask(jy60_PoseTask           ,10     ,7      );
+    SCH_AddTask(Serial_ProcessRxData    ,10     ,8      );
+    SCH_AddTask(APP                     ,20     ,9      );
+    SCH_AddTask(Test_PC13_LED           ,20     ,10     );      
 
 //===================================================================================================
 
