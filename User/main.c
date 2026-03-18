@@ -34,8 +34,6 @@
 //} pose_of_Pitch_Roll_Yaw;
 
 
-JY60_Data_t imu_data;
-
 
 
 int16_t recv_Yaw;
@@ -70,7 +68,7 @@ float FloatValue_1 ;
 //float c_differential_speed ;
 //PID_t PID_average_speed;
 
-PID_t PID_differential_speed;
+PID_t PID_differential_speed_track;
 
 //===================================================================================================
 // PID参数初始化
@@ -78,74 +76,41 @@ PID_t PID_differential_speed;
 void PID_System_Init(void)
 {
 
-////    // PID_average_speed
-////    PID_average_speed.Target = 0.0f;        // 目标值
-////    PID_average_speed.Actual = 0.0f;        // 实际值
-////    PID_average_speed.Out = 0.0f;           // 输出值
-////    PID_average_speed.Kp = 1.44f;           // 比例系数
-////    PID_average_speed.Ki = 0.095f;          // 积分系数
-////    PID_average_speed.Kd = 0.42f;           // 微分系数
-////    PID_average_speed.Error0 = 0.0f;        // 本次误差
-////    PID_average_speed.Error1 = 0.0f;        // 上次误差
-////    PID_average_speed.ErrorInt = 0.0f;      // 误差积分
-////    PID_average_speed.OutMax = 1000.0f;     // 输出最大值
-////    PID_average_speed.OutMin = -1000.0f;    // 输出最小值
+
     
     
-    // PID_differential_speed
-    PID_differential_speed.Target = 0.0f;       // 目标值
-    PID_differential_speed.Actual = 0.0f;       // 实际值
-    PID_differential_speed.Out = 0.0f;          // 输出值
-    PID_differential_speed.Kp = 3.723f;         // 比例系数
-    PID_differential_speed.Ki = 0.0002f;        // 积分系数
-    PID_differential_speed.Kd = 17.33102f;      // 微分系数
-    PID_differential_speed.Error0 = 0.0f;       // 本次误差
-    PID_differential_speed.Error1 = 0.0f;       // 上次误差
-    PID_differential_speed.ErrorInt = 0.0f;     // 误差积分
-    PID_differential_speed.OutMax = 500.0f;     // 输出最大值
-    PID_differential_speed.OutMin = -500.0f;    // 输出最小值
+    // PID_differential_speed_track
+    PID_differential_speed_track.Target = 0.0f;       // 目标值
+    PID_differential_speed_track.Actual = 0.0f;       // 实际值
+    PID_differential_speed_track.Out = 0.0f;          // 输出值
+    PID_differential_speed_track.Kp = 3.723f;         // 比例系数
+    PID_differential_speed_track.Ki = 0.0002f;        // 积分系数
+    PID_differential_speed_track.Kd = 17.33102f;      // 微分系数
+    PID_differential_speed_track.Error0 = 0.0f;       // 本次误差
+    PID_differential_speed_track.Error1 = 0.0f;       // 上次误差
+    PID_differential_speed_track.ErrorInt = 0.0f;     // 误差积分
+    PID_differential_speed_track.OutMax = 500.0f;     // 输出最大值
+    PID_differential_speed_track.OutMin = -500.0f;    // 输出最小值
     
 }
 //===================================================================================================
-// 串口1接收jy60 任务            (50ms)
+// 串口3接收jy60 任务            (50ms)
 //===================================================================================================
 void jy60_PoseTask(void)
 {
-
-
-    // 持续接收数据
-    JY60_ReceiveData();
     
-    // 检查是否有新数据
-    if(JY60_DataReady())
+    if(JY60_DataReady()) 
     {
-        // 获取处理后的数据
-        JY60_GetData(&imu_data);
         
-        // 使用数据
-        // Roll角: imu_data.Angle[0]
-        // Pitch角: imu_data.Angle[1] 
-        // Yaw角: imu_data.Angle[2]
-        // X加速度: imu_data.Acc[0]
-        // Y加速度: imu_data.Acc[1]
-        // Z加速度: imu_data.Acc[2]
-        // X角速度: imu_data.Gyro[0]
-        // Y角速度: imu_data.Gyro[1]
-        // Z角速度: imu_data.Gyro[2]
-        // 温度: imu_data.Temperature
-        // 电压: imu_data.Voltage
-        // 版本号: imu_data.Version
+        JY60_ParseData();
         
         
-        Serial_Printf("[plot,%f,%f,%f]"
-                ,imu_data.Angle[1]
-                ,imu_data.Angle[0]
-                ,imu_data.Angle[2]);
+        JY60_AngleData_t* angle = JY60_GetAngleData();
         
+        
+        Serial_Printf("[plot,%.1f]",angle->yaw);
     }
-
-
-
+    
 }
 
 //===================================================================================================
@@ -209,14 +174,14 @@ void Serial_ProcessRxData(void)
                         //float FloatValue_1 = atoi(Value);
                         FloatValue_1 = atoi(Value);
                         Serial_Printf("slider,1,%d\r\n", FloatValue_1);
-                        //PID_differential_speed.Kp=FloatValue_1;
+                        //PID_differential_speed_track.Kp=FloatValue_1;
                         
                     }
                     else if (strcmp(Name, "2") == 0)
                     {
                         float FloatValue_2 = atof(Value);
                         Serial_Printf("slider,2,%f\r\n", FloatValue_2);
-                        PID_differential_speed.Kp=FloatValue_2;
+                        PID_differential_speed_track.Kp=FloatValue_2;
                         
                         
                     }
@@ -224,13 +189,13 @@ void Serial_ProcessRxData(void)
                     {
                         float FloatValue_3 = atof(Value);
                         Serial_Printf("slider,3,%f\r\n", FloatValue_3);
-                        PID_differential_speed.Ki = FloatValue_3;
+                        PID_differential_speed_track.Ki = FloatValue_3;
                     }
                     else if (strcmp(Name, "4") == 0)
                     {
                         float FloatValue_4 = atof(Value);
                         Serial_Printf("slider,4,%f\r\n", FloatValue_4);
-                        PID_differential_speed.Kd = FloatValue_4;
+                        PID_differential_speed_track.Kd = FloatValue_4;
                     }
                 }
                 else if (strcmp(Tag, "joystick") == 0)
@@ -245,7 +210,7 @@ void Serial_ProcessRxData(void)
 //                    Motor_Set_TIM2_ch2_PWMB( LV+RH);
 //                    PID_average_speed.Target      = LV ;
 
-//                    PID_differential_speed.Target = RH ;
+//                    PID_differential_speed_track.Target = RH ;
 
                     Serial_Printf("joystick,%d,%d,%d,%d\r\n", LH, LV, RH, RV);
                 }
@@ -287,27 +252,23 @@ void Test_PC13_LED(void)
 //===================================================================================================
 void APP (void)
 {
-    PID_differential_speed.Actual = LightSensor_GetPos();
-    PID_Update(&PID_differential_speed);
+    PID_differential_speed_track.Actual = LightSensor_GetPos();
+    PID_Update(&PID_differential_speed_track);
     
-    Motor_Set_TIM2_ch1_PWMA(FloatValue_1+ PID_differential_speed.Out);
-    Motor_Set_TIM2_ch2_PWMB(FloatValue_1- PID_differential_speed.Out);
+    Motor_Set_TIM2_ch1_PWMA(FloatValue_1+ PID_differential_speed_track.Out);
+    Motor_Set_TIM2_ch2_PWMB(FloatValue_1- PID_differential_speed_track.Out);
 
-
-    
-//    Serial_Printf(  "[plot,%f]", LightSensor_GetPositionCentered()  );
-
-//    Serial_Printf("[plot,%f,%f,%f]",
-//                    recv_pose_mpu6050.Pitch,
-//                    recv_pose_mpu6050.Roll,
-//                    recv_pose_mpu6050.Yaw);
-
-//    Serial_Printf("[plot,%f,%d]"
-//                ,PID_average_speed.Target
-//                ,average_speed);
-
-    //Serial_Printf("[plot,%f,%f]",LightSensor_GetPos(),recv_pose_mpu6050.Yaw  );
 }
+
+void APP_track (void)
+{
+    PID_differential_speed_track.Actual = LightSensor_GetPos();
+    PID_Update(&PID_differential_speed_track);
+    
+    Motor_Set_TIM2_ch1_PWMA(FloatValue_1+ PID_differential_speed_track.Out);
+    Motor_Set_TIM2_ch2_PWMB(FloatValue_1- PID_differential_speed_track.Out);
+}
+
 
 int main(void)
 {
@@ -326,7 +287,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     Serial2_Init();
     Serial3_Init();
     
-    JY60_Init(); JY60_ZeroZAxis();
+    JY60_Init();
     
     TIM2_PWM_Init();
     Motor_Init();
@@ -359,7 +320,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
         SCH_Dispatch();// 启动调度器
         //__WFI();
         //===========================
-        //jy60_PoseTask();
+        
         
     }
 }

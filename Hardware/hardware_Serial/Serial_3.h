@@ -40,10 +40,7 @@ void Serial3_Flush(void);
 
 // 发送相关函数
 void Serial3_SendByte(uint8_t Byte);//发送一个字节
-void Serial3_SendArray(uint8_t *Array, uint16_t Length);
 void Serial3_SendString(char *String);
-void Serial3_SendNumber(uint32_t Number, uint8_t Length);
-void Serial3_SendStruct(void *pStruct, uint16_t Size);
 void Serial3_Printf(char *format, ...);
 
 #endif /* __SERIAL_3_H */

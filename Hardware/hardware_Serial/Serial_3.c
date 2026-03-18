@@ -6,7 +6,6 @@
 Serial_TypeDef_3 Serial3;
 
 // 内部静态函数声明
-static uint32_t Serial_Pow(uint32_t X, uint32_t Y);
 static void Serial3_SendData(void);
 
 /*-----------------------------------------------------------*/
@@ -112,20 +111,6 @@ void Serial3_Flush(void)
 
 /*-----------------------------------------------------------*/
 /**
-  * 函    数：计算X的Y次方（内部辅助函数）
-  */
-static uint32_t Serial_Pow(uint32_t X, uint32_t Y)
-{
-    uint32_t Result = 1;
-    while(Y--)
-    {
-        Result *= X;
-    }
-    return Result;
-}
-
-/*-----------------------------------------------------------*/
-/**
   * 函    数：将一个字节放入发送缓冲区，并尝试启动发送
   */
 void Serial3_SendByte(uint8_t Byte)
@@ -173,18 +158,7 @@ static void Serial3_SendData(void)
     }
 }
 
-/*-----------------------------------------------------------*/
-/**
-  * 函    数：发送字节数组
-  */
-void Serial3_SendArray(uint8_t *Array, uint16_t Length)
-{
-    uint16_t i;
-    for(i = 0; i < Length; i++)
-    {
-        Serial3_SendByte(Array[i]);
-    }
-}
+
 
 /*-----------------------------------------------------------*/
 /**
@@ -199,32 +173,8 @@ void Serial3_SendString(char *String)
     }
 }
 
-/*-----------------------------------------------------------*/
-/**
-  * 函    数：以十进制形式发送数字
-  */
-void Serial3_SendNumber(uint32_t Number, uint8_t Length)
-{
-    uint8_t i;
-    for(i = 0; i < Length; i++)
-    {
-        Serial3_SendByte((uint8_t)(Number / Serial_Pow(10, Length - i - 1) % 10 + '0'));
-    }
-}
 
-/*-----------------------------------------------------------*/
-/**
-  * 函    数：发送结构体（按字节流发送）
-  */
-void Serial3_SendStruct(void *pStruct, uint16_t Size)
-{
-    uint8_t *pByte = (uint8_t *)pStruct;
-    uint16_t i;
-    for(i = 0; i < Size; i++)
-    {
-        Serial3_SendByte(pByte[i]);
-    }
-}
+
 
 /*-----------------------------------------------------------*/
 /**

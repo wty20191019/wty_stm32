@@ -1,375 +1,175 @@
-// jy60.c
+/**
+  ******************************************************************************
+  * @file    jy60.c
+  * @brief   基于WT61协议的JY60模块驱动源文件
+  ******************************************************************************
+  */
 #include "jy60.h"
-#include "Serial_3.h"
+#include "string.h"
 
-// 模块全局变量
-static JY60_Data_t jy60_data = {0};
-static JY60_RawData_t jy60_raw = {0};
-static uint8_t jy60_rx_buffer[11] = {0};
-static uint8_t jy60_rx_index = 0;
-static uint8_t jy60_rx_state = 0;
-static uint8_t jy60_data_ready = 0;
-static uint8_t jy60_data_type_flags = 0; // 数据更新标志位
+// 包含串口3驱动头文件
+#include "serial_3.h"
 
-// 内部函数声明
-static void JY60_ParsePacket(uint8_t *buffer);
-static uint8_t JY60_CheckSum(uint8_t *buffer, uint8_t len);
+/* 模块内部状态与数据 */
+static JY60_AccData_t   acc_data;
+static JY60_GyroData_t  gyro_data;
+static JY60_AngleData_t angle_data;
 
-// 接收并处理JY60数据（需要在主循环或中断中调用）
-void JY60_ReceiveData(void)
-{
-    static uint8_t rx_byte;
-    
-    if (Serial3_Available() > 0)
-    {
-        rx_byte = Serial3_ReceiveByte();
-        
-        switch (jy60_rx_state)
-        {
-            case 0: // 等待包头0x55
-                if (rx_byte == 0x55)
-                {
-                    jy60_rx_buffer[0] = rx_byte;
-                    jy60_rx_index = 1;
-                    jy60_rx_state = 1;
-                }
-                break;
-                
-            case 1: // 接收完整数据包
-                jy60_rx_buffer[jy60_rx_index] = rx_byte;
-                jy60_rx_index++;
-                
-                if (jy60_rx_index >= 11) // 接收到完整数据包
-                {
-                    // 计算并校验
-                    if (JY60_CheckSum(jy60_rx_buffer, 11) == jy60_rx_buffer[10])
-                    {
-                        JY60_ParsePacket(jy60_rx_buffer);
-                    }
-                    
-                    // 重置接收状态
-                    jy60_rx_index = 0;
-                    jy60_rx_state = 0;
-                }
-                break;
-        }
-    }
-}
+static uint8_t data_buf[11]; // 用于存储一帧数据 (0x55 + TYPE + 8字节数据 + SUM)
+static uint8_t buf_index = 0;
+static uint8_t packet_ready = 0;
+static uint8_t in_frame = 0; // 增加：是否正在接收一帧
 
-// 解析数据包
-static void JY60_ParsePacket(uint8_t *buffer)
-{
-    uint8_t data_type = buffer[1];
-    
-    switch (data_type)
-    {
-        case 0x51: // 加速度数据
-            // 解析X轴加速度
-            jy60_raw.Acc_S[0] = (int16_t)((buffer[3] << 8) | buffer[2]);
-            jy60_raw.Acc_S[1] = (int16_t)((buffer[5] << 8) | buffer[4]);
-            jy60_raw.Acc_S[2] = (int16_t)((buffer[7] << 8) | buffer[6]);
-            
-            // 转换为实际值 (±16g量程)
-            jy60_data.Acc[0] = (float)jy60_raw.Acc_S[0] / 32768.0f * 16.0f;
-            jy60_data.Acc[1] = (float)jy60_raw.Acc_S[1] / 32768.0f * 16.0f;
-            jy60_data.Acc[2] = (float)jy60_raw.Acc_S[2] / 32768.0f * 16.0f;
-            
-            // 解析温度数据
-            jy60_raw.Temperature_S = (int16_t)((buffer[9] << 8) | buffer[8]);
-            jy60_data.Temperature = (float)jy60_raw.Temperature_S / 32768.0f * 96.38f + 36.53f;
-            
-            jy60_data_type_flags |= DATA_TYPE_ACC;
-            break;
-            
-        case 0x52: // 角速度数据
-            // 解析X轴角速度
-            jy60_raw.Gyro_S[0] = (int16_t)((buffer[3] << 8) | buffer[2]);
-            jy60_raw.Gyro_S[1] = (int16_t)((buffer[5] << 8) | buffer[4]);
-            jy60_raw.Gyro_S[2] = (int16_t)((buffer[7] << 8) | buffer[6]);
-            
-            // 转换为实际值 (±2000°/s量程)
-            jy60_data.Gyro[0] = (float)jy60_raw.Gyro_S[0] / 32768.0f * 2000.0f;
-            jy60_data.Gyro[1] = (float)jy60_raw.Gyro_S[1] / 32768.0f * 2000.0f;
-            jy60_data.Gyro[2] = (float)jy60_raw.Gyro_S[2] / 32768.0f * 2000.0f;
-            
-            // 解析电压数据
-            jy60_raw.Voltage_S = (uint16_t)((buffer[9] << 8) | buffer[8]);
-            jy60_data.Voltage = (float)jy60_raw.Voltage_S / 100.0f;
-            
-            jy60_data_type_flags |= DATA_TYPE_GYRO;
-            break;
-            
-        case 0x53: // 角度数据
-            // 解析角度
-            jy60_raw.Angle_S[0] = (int16_t)((buffer[3] << 8) | buffer[2]); // Roll
-            jy60_raw.Angle_S[1] = (int16_t)((buffer[5] << 8) | buffer[4]); // Pitch
-            jy60_raw.Angle_S[2] = (int16_t)((buffer[7] << 8) | buffer[6]); // Yaw
-            
-            // 转换为实际值 (±180°量程)
-            jy60_data.Angle[0] = (float)jy60_raw.Angle_S[0] / 32768.0f * 180.0f;
-            jy60_data.Angle[1] = (float)jy60_raw.Angle_S[1] / 32768.0f * 180.0f;
-            jy60_data.Angle[2] = (float)jy60_raw.Angle_S[2] / 32768.0f * 180.0f;
-            
-            // 解析版本号
-            jy60_raw.Version_S = (uint16_t)((buffer[9] << 8) | buffer[8]);
-            jy60_data.Version = jy60_raw.Version_S;
-            
-            jy60_data_type_flags |= DATA_TYPE_ANGLE;
-            jy60_data_ready = 1; // 一组完整数据更新完成
-            break;
-    }
-}
 
-// 计算校验和
-static uint8_t JY60_CheckSum(uint8_t *buffer, uint8_t len)
-{
-    uint8_t checksum = 0;
-    for (uint8_t i = 0; i < len - 1; i++)
-    {
-        checksum += buffer[i];
-    }
-    return checksum;
-}
 
-// 检查是否有新数据可用
+/**
+  * @brief  检查并组装JY60数据包
+  * @retval 1: 有完整数据包, 0: 无
+  * @note   此函数应在任务中高频调用
+  */
 uint8_t JY60_DataReady(void)
 {
-    if (jy60_data_ready)
+    // 使用while循环，处理所有可用的字节
+    while(Serial3_Available() > 0)
     {
-        jy60_data_ready = 0;
-        jy60_data_type_flags = 0;
-        return 1;
+        uint8_t byte = Serial3_ReceiveByte(); // 只读取一次！
+        
+        if (!in_frame) 
+        {
+            // 不在帧中，寻找帧头0x55
+            if (byte == 0x55) 
+            {
+                in_frame = 1;
+                buf_index = 0;
+                data_buf[buf_index++] = byte; // 存储帧头
+            }
+            // 忽略非帧头字节
+        } 
+        else 
+        {
+            // 正在接收帧，存储字节
+            if (buf_index < 11) 
+            {
+                data_buf[buf_index++] = byte;
+            }
+            
+            // 检查是否收到完整帧
+            if (buf_index >= 11) 
+            {
+                in_frame = 0;
+                buf_index = 0;
+                
+                // 校验和检查
+                uint8_t sum = 0;
+                for(int i = 0; i < 10; i++) 
+                {
+                    sum += data_buf[i];
+                }
+                
+                if (sum == data_buf[10]) 
+                {
+                    packet_ready = 1;
+                    return 1; // 立即返回，避免在一次调用中处理多帧
+                }
+                // 校验失败，丢弃本帧，继续寻找下一帧
+            }
+        }
     }
-    return 0;
+    
+    return 0; // 没有完整帧
 }
 
-// 检查指定类型数据是否更新
-uint8_t JY60_IsDataUpdated(uint8_t data_type)
+/**
+  * @brief  解析准备好的数据包
+  */
+void JY60_ParseData(void)
 {
-    return (jy60_data_type_flags & data_type) ? 1 : 0;
-}
-
-// 获取处理后的数据
-void JY60_GetData(JY60_Data_t *data)
-{
-    if (data != NULL)
+    if (!packet_ready) 
     {
-        *data = jy60_data;
+        return;
     }
-}
+    packet_ready = 0;
 
-// 获取原始数据
-void JY60_GetRawData(JY60_RawData_t *raw_data)
-{
-    if (raw_data != NULL)
+    uint8_t type = data_buf[1];
+    int16_t raw_data[4];
+
+    // 组合16位数据
+    for(int i = 0; i < 4; i++) 
     {
-        *raw_data = jy60_raw;
+        raw_data[i] = (int16_t)(((int16_t)data_buf[2*i+3] << 8) | data_buf[2*i+2]);
+    }
+
+    switch(type) 
+    {
+        case JY60_PACKET_ACC: // 0x51
+            acc_data.ax = (float)raw_data[0] / 32768.0f * 16.0f * 9.8f;
+            acc_data.ay = (float)raw_data[1] / 32768.0f * 16.0f * 9.8f;
+            acc_data.az = (float)raw_data[2] / 32768.0f * 16.0f * 9.8f;
+            acc_data.temperature = (float)raw_data[3] / 32768.0f * 96.38f + 36.53f;
+            break;
+
+        case JY60_PACKET_GYRO: // 0x52
+            gyro_data.wx = (float)raw_data[0] / 32768.0f * 2000.0f;
+            gyro_data.wy = (float)raw_data[1] / 32768.0f * 2000.0f;
+            gyro_data.wz = (float)raw_data[2] / 32768.0f * 2000.0f;
+            gyro_data.voltage = (float)raw_data[3] / 100.0f;
+            break;
+
+        case JY60_PACKET_ANGLE: // 0x53
+            angle_data.roll  = (float)raw_data[0] / 32768.0f * 180.0f;
+            angle_data.pitch = (float)raw_data[1] / 32768.0f * 180.0f;
+            angle_data.yaw   = (float)raw_data[2] / 32768.0f * 180.0f;
+            angle_data.version = (uint16_t)raw_data[3];
+            break;
+
+        default:
+            // 未知数据类型
+            break;
     }
 }
 
-// 发送命令到JY60模块
-void JY60_SendCommand(uint8_t cmd1, uint8_t cmd2, uint8_t cmd3)
+/* 数据获取接口 */
+JY60_AccData_t* JY60_GetAccData(void)   { return &acc_data; }
+JY60_GyroData_t* JY60_GetGyroData(void)  { return &gyro_data; }
+JY60_AngleData_t* JY60_GetAngleData(void) { return &angle_data; }
+
+/**
+  * @brief  发送命令帧
+  */
+void JY60_SendCommand(uint8_t cmd)
 {
-    Serial3_SendByte(cmd1);
-    Serial3_SendByte(cmd2);
-    Serial3_SendByte(cmd3);
-    // 可选：添加延时确保命令被处理
-    // delay_ms(10);
+    Serial3_SendByte(0xFF);
+    Serial3_SendByte(0xAA);
+    Serial3_SendByte(cmd);
 }
 
-// 设置回传速率
-void JY60_SetOutputRate(uint8_t rate)
-{
-    JY60_SendCommand(0xFF, 0xAA, rate);
+/* 具体的命令封装 */
+void JY60_ZeroZ(void)            { JY60_SendCommand(0x52); }
+void JY60_CalibrateAcc(void)     { JY60_SendCommand(0x67); }
+void JY60_ToggleSleep(void)      { JY60_SendCommand(0x60); }
+void JY60_SetInterface(JY60_Interface_t iface) {
+    JY60_SendCommand(iface == JY60_IF_UART ? 0x61 : 0x62);
+}
+void JY60_SetBaudRate(JY60_BaudRate_t baud) {
+    JY60_SendCommand(baud == JY60_BAUD_9600 ? 0x64 : 0x63);
+}
+void JY60_SetInstallDirection(JY60_Install_t dir) {
+    JY60_SendCommand(dir == JY60_INSTALL_HORIZONTAL ? 0x65 : 0x66);
 }
 
-// 设置加速度计量程
-void JY60_SetAccRange(uint8_t range)
-{
-    JY60_SendCommand(0xFF, 0xAA, range);
-}
-
-// 设置陀螺仪量程
-void JY60_SetGyroRange(uint8_t range)
-{
-    JY60_SendCommand(0xFF, 0xAA, range);
-}
-
-// 设置模块安装方位
-void JY60_SetInstallDirection(uint8_t direction)
-{
-    JY60_SendCommand(0xFF, 0xAA, direction);
-}
-
-// 设置回传的数据内容
-void JY60_SetReturnContent(uint8_t content)
-{
-    JY60_SendCommand(0xFF, 0xAA, content);
-}
-
-// 设置带宽
-void JY60_SetBandwidth(uint8_t bandwidth)
-{
-    JY60_SendCommand(0xFF, 0xAA, bandwidth);
-}
-
-// 设置通信模式
-void JY60_SetCommunicationMode(uint8_t mode)
-{
-    JY60_SendCommand(0xFF, 0xAA, mode);
-}
-
-// 设置波特率
-void JY60_SetBaudRate(uint8_t baud_rate)
-{
-    JY60_SendCommand(0xFF, 0xAA, baud_rate);
-}
-
-// 设置安装方式
-void JY60_SetMountOrientation(uint8_t orientation)
-{
-    JY60_SendCommand(0xFF, 0xAA, orientation);
-}
-
-// 默认初始化JY60模块
+/**
+  * @brief  JY60模块初始化
+  */
 void JY60_Init(void)
 {
-    // 初始化数据结构
-    memset(&jy60_data, 0, sizeof(JY60_Data_t));
-    memset(&jy60_raw, 0, sizeof(JY60_RawData_t));
-    memset(jy60_rx_buffer, 0, sizeof(jy60_rx_buffer));
-    
-    jy60_rx_index = 0;
-    jy60_rx_state = 0;
-    jy60_data_ready = 0;
-    jy60_data_type_flags = 0;
-    
-    // 设置通信模式
-    JY60_SetCommunicationMode(JY60_DEFAULT_COM_MODE);
-    
-    // 设置波特率
-    JY60_SetBaudRate(JY60_DEFAULT_BAUD_RATE);
-    
-    // 设置输出速率
-    JY60_SetOutputRate(JY60_DEFAULT_OUTPUT_RATE);
-    
-    // 设置量程
-    JY60_SetAccRange(JY60_DEFAULT_ACC_RANGE);
-    JY60_SetGyroRange(JY60_DEFAULT_GYRO_RANGE);
-    
-    // 设置安装方向
-    JY60_SetInstallDirection(JY60_DEFAULT_INSTALL_DIR);
-    
-    // 设置回传内容
-    JY60_SetReturnContent(JY60_DEFAULT_RETURN_CONTENT);
-    
-    // 设置带宽
-    JY60_SetBandwidth(JY60_DEFAULT_BANDWIDTH);
-    
-    // 设置安装方式
-    JY60_SetMountOrientation(JY60_DEFAULT_MOUNT_ORIENTATION);
-    
-    // 保存设置
-    JY60_SaveSettings();
-}
-
-// 带配置的初始化JY60模块
-void JY60_InitWithConfig(
-    uint8_t output_rate,    uint8_t acc_range, 
-    uint8_t gyro_range,     uint8_t install_dir,
-    uint8_t return_content, uint8_t bandwidth,
-    uint8_t mount_orientation, uint8_t com_mode,
-    uint8_t baud_rate
-)
-{
-    // 初始化数据结构
-    memset(&jy60_data, 0, sizeof(JY60_Data_t));
-    memset(&jy60_raw, 0, sizeof(JY60_RawData_t));
-    memset(jy60_rx_buffer, 0, sizeof(jy60_rx_buffer));
-    
-    jy60_rx_index = 0;
-    jy60_rx_state = 0;
-    jy60_data_ready = 0;
-    jy60_data_type_flags = 0;
-    
-    // 设置通信模式
-    JY60_SetCommunicationMode(com_mode);
-    
-    // 设置波特率
-    JY60_SetBaudRate(baud_rate);
-    
-    // 设置输出速率
-    JY60_SetOutputRate(output_rate);
-    
-    // 设置量程
-    JY60_SetAccRange(acc_range);
-    JY60_SetGyroRange(gyro_range);
-    
-    // 设置安装方向
-    JY60_SetInstallDirection(install_dir);
-    
-    // 设置回传内容
-    JY60_SetReturnContent(return_content);
-    
-    // 设置带宽
-    JY60_SetBandwidth(bandwidth);
-    
-    // 设置安装方式
-    JY60_SetMountOrientation(mount_orientation);
-    
-    // 保存设置
-    JY60_SaveSettings();
-}
-
-// 保存当前所有设置到模块的永久存储器
-void JY60_SaveSettings(void)
-{
-    JY60_SendCommand(0xFF, 0xAA, JY60_CMD_SAVE_SETTING);
-    // 此命令至关重要，否则配置在断电后会丢失
-}
-
-// 模块软复位
-void JY60_ResetModule(void)
-{
-    JY60_SendCommand(0xFF, 0xAA, JY60_CMD_RESET_MODULE);
-}
-
-// Z轴角度归零
-void JY60_ZeroZAxis(void)
-{
-    JY60_SendCommand(0xFF, 0xAA, JY60_CMD_ZERO_Z_AXIS);
-}
-
-// 休眠与解休眠
-void JY60_ToggleSleep(void)
-{
-    JY60_SendCommand(0xFF, 0xAA, JY60_CMD_SLEEP_WAKE);
-}
-
-// 开始加速度计校准
-void JY60_StartAccCalibration(void)
-{
-    JY60_SendCommand(0xFF, 0xAA, JY60_CMD_CALI_ACC_START);
-}
-
-// 结束加速度计校准
-void JY60_EndAccCalibration(void)
-{
-    JY60_SendCommand(0xFF, 0xAA, JY60_CMD_CALI_ACC_END);
-    JY60_SaveSettings();
-}
-
-// 执行完整的加速度计六面校准
-void JY60_ExecuteFullAccCalibration(void)
-{
-    // 1. 发送开始校准命令
-    JY60_StartAccCalibration();
-    
-    // 2. 用户需要将模块六个面依次朝下静止放置
-    // 每个面建议静止2-3秒
-    // 这里可以添加延时或由用户控制
-    
-    // 3. 发送结束校准命令
-    JY60_EndAccCalibration();
+    memset(&acc_data, 0, sizeof(acc_data));
+    memset(&gyro_data, 0, sizeof(gyro_data));
+    memset(&angle_data, 0, sizeof(angle_data));
+    memset(data_buf, 0, sizeof(data_buf));
+    buf_index = 0;
+    packet_ready = 0;
+    in_frame = 0;
+    JY60_CalibrateAcc();
+    JY60_ZeroZ();
 }
 
