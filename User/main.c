@@ -27,14 +27,10 @@
 //===================================================================================================
 
 
-typedef enum {
-    ON  = 1,
-    OFF = 0,
-} RunState_type;
 
 
-RunState_type RunState_APP_track_line = OFF;
-RunState_type RunState_APP_track_Pose = OFF;
+uint8_t RunState_APP_track_line = 0;
+uint8_t RunState_APP_track_Pose = 0;
 
 
 
@@ -105,7 +101,7 @@ void jy60_PoseTask(void)
         
         JY60_angle = JY60_GetAngleData();
         
-        Serial_Printf("[plot,%.1f]\r\n",JY60_angle->yaw);
+        //Serial_Printf("[plot,%.1f]\r\n",JY60_angle->yaw);
     }
     
 }
@@ -155,16 +151,25 @@ void Serial_ProcessRxData(void)
                     if (strcmp(Name, "1") == 0 && strcmp(Action, "down") == 0)
                     {
                         Serial_Printf("key,1,down\r\n");
-                        RunState_APP_track_line = ON ;
+                        RunState_APP_track_line = 1 ;
+                        Serial_Printf("%D\r\n",RunState_APP_track_line);
 
                     }
                     else if (strcmp(Name, "1") == 0 && strcmp(Action, "up") == 0)
                     {
                         Serial_Printf("key,1,up\r\n");
-                        RunState_APP_track_line = OFF ;
+                        RunState_APP_track_line = 0 ;
                     }
-                    
-                    
+                    else if (strcmp(Name, "2") == 0 && strcmp(Action, "down") == 0)
+                    {
+                        Serial_Printf("key,2,down\r\n");
+                        RunState_APP_track_Pose = 1 ;
+                    }
+                    else if (strcmp(Name, "2") == 0 && strcmp(Action, "up") == 0)
+                    {
+                        Serial_Printf("key,2,up\r\n");
+                        RunState_APP_track_Pose = 0 ;
+                    }
                 }
                 
                 
@@ -298,13 +303,11 @@ void APP_track_Pose(int16_t speed)
 
 void APP (void)
 {
-
-
-    if      (RunState_APP_track_line==ON)       {APP_track_line(500);}
-    else if (RunState_APP_track_line==OFF)      {APP_track_line(0);}
     
-    else if (RunState_APP_track_Pose==ON)       {APP_track_Pose(500);}
-    else if (RunState_APP_track_Pose==OFF)      {APP_track_Pose(0);}
+    
+    if(RunState_APP_track_line == 1 ){APP_track_line(500);}
+    else{APP_track_line(0);}
+    
 
 }
 
@@ -347,10 +350,10 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
 //systick 调度器                                (0->1->2)
 //=============|函数====================|周期===|优先级=|============================================
 
-    SCH_AddTask(jy60_PoseTask           ,10000     ,7      );
-    SCH_AddTask(Serial_ProcessRxData    ,10000     ,8      );
-    SCH_AddTask(APP                     ,20000     ,9      );
-    SCH_AddTask(Test_PC13_LED           ,20000     ,10     );      
+    SCH_AddTask(jy60_PoseTask           ,10     ,7      );
+    SCH_AddTask(Serial_ProcessRxData    ,10     ,8      );
+    SCH_AddTask(APP                     ,20      ,9      );
+    SCH_AddTask(Test_PC13_LED           ,20     ,10     );      
 
 //===================================================================================================
 
