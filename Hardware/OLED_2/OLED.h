@@ -42,7 +42,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 
-//#include "I2C2.h"
+
 #include "hardware_I2C.h"   
   
 

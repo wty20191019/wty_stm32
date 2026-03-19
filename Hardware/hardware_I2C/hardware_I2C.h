@@ -59,3 +59,7 @@ I2C_Status I2C_IsDeviceReady(I2C_TypeDef* I2Cx, uint8_t devAddr, uint32_t trials
 void I2C_QuickInit(I2C_TypeDef* I2Cx, uint32_t ClockSpeed);
 
 #endif /* __I2C_HAL_H */
+
+
+
+

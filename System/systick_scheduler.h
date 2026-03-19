@@ -14,12 +14,12 @@
 typedef void (*TaskFunc)(void);
 
 /* 函数声明 */
-void SCH_Init(void);
+void SCH_Init(void);//初始化
 void SCH_AddTask(TaskFunc func, uint32_t period, uint8_t priority);
-void SCH_Tick(void);
-uint32_t SCH_GetTick(void);
+void SCH_Tick(void);// 放到systick中断里
+uint32_t SCH_GetTick(void);  
 void SCH_Dispatch(void);
-void SCH_Delay(uint32_t ms);
+void SCH_Delay(uint32_t ms);//阻塞延时
 
 #endif /* __SYSTICK_SCHEDULER_H */
 

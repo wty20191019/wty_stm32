@@ -9,24 +9,28 @@
 #include "string.h"
 #include "stdlib.h"
 
-#include "key.h"                        //Base    B12 B13
+
 
 #include "PC13_LED.h"                   //Base    PC13
 
+#include "key.h"                        //Base    B12 B13         
 #include "hardware_I2C.h"
-#include "OLED.h"                       //Base    hardware_I2C2.h  B6 B7
+        #include "OLED.h"               //Base    hardware_I2C2.h  B6 B7
+        #include "menu_system.h"        //base    key  OLED
 
 #include "Serial.h"                     //Base    hardware_Serial1   USART   TTL     A9  A10
 #include "Serial_2.h"                   //Base    hardware_Serial2   USART   TTL     A2  A3
 #include "Serial_3.h"                   //Base    hardware_Serial3   USART   TTL     B10 B11
+        #include "jy60.h"               //Base    Serial_3.h
 
-#include "jy60.h"                       //Base    Serial_3.h
 
 #include "PWM.h"                        //Base    TIM2_CH1(PA0)_CH2(PA1)
 #include "Motor.h"                      //Base    PWM.h  TIM2_    H1(PA0)PB8 PB9   CH2(PA1PA14 PB15
 
 #include "PID_system.h"                 //base
 #include "LightSensor.h"                //base    A4 A5 A6 A7 B1 B0 C15 C14 
+
+
 
 
 //===================================================================================================
@@ -38,8 +42,7 @@
 
 uint8_t RunState_APP_track_line = 0;
 uint8_t RunState_APP_track_Pose = 0;
-uint8_t keyState_key12 = 0;
-uint8_t keyState_key13 = 0;
+
 
 
 
@@ -334,8 +337,8 @@ void APP_OLED_Display(void)
 
 void APP (void)
 {
-    
-    APP_OLED_Display();
+    Menu_Update();
+    //APP_OLED_Display();
     if(RunState_APP_track_line == 1 ){APP_track_line(500);}
     else{APP_track_line(0);}
     
@@ -370,18 +373,11 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     Motor_Init();
     PID_System_Init();
     LightSensor_Init();
-
-
-//    Encoder1_TIM3_Init();           OLED_ShowNum(0, 3, 8, 2, OLED_8X16);OLED_Update();
-//    Encoder2_TIM4_Init();           OLED_ShowNum(0, 3, 9, 2, OLED_8X16);OLED_Update();
-//    MPU6050_Init();                 OLED_ShowNum(0, 3, 3, 2, OLED_8X16);OLED_Update();
-//    MPU6050_DMP_Init();             OLED_ShowNum(0, 3, 4, 2, OLED_8X16);OLED_Update();
-//    I2C_QuickInit(I2C2, 400*1000);
-//    OLED_Init();                    OLED_ShowNum(0, 3, 1, 2, OLED_8X16);OLED_Update();
-
+    
+    Menu_Init();
 
 //===================================================================================================
-//systick 调度器                                (0->1->2)
+//systick 调度器                                (0->1->2)          //systick_scheduler.h
 //=============|函数====================|周期===|优先级=|============================================
 
     SCH_AddTask(jy60_PoseTask           ,10     ,7      );
@@ -396,7 +392,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
         
         //启动调度器=================
         SCH_Dispatch();
-        //__WFI();
+        //__WFI(); //__WFI();开发环境别用，可能无法烧录
         //===========================
         
     }

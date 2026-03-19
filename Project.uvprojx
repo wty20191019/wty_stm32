@@ -337,7 +337,7 @@
               <MiscControls>--no-multibyte-chars</MiscControls>
               <Define>USE_STDPERIPH_DRIVER</Define>
               <Undefine></Undefine>
-              <IncludePath>.\Start;.\Library;.\User;.\System;.\Hardware;.\Hardware\MPU6050;.\Hardware\OLED_2;.\Hardware\hardware_I2C;.\Hardware\hardware_AD;.\Hardware\hardware_AD_DMA;.\Hardware\hardware_Serial;.\Hardware\Motor;.\Hardware\LightSensor;.\Hardware\hardware_JY60;.\Hardware\key</IncludePath>
+              <IncludePath>.\Start;.\Library;.\User;.\System;.\Hardware;.\Hardware\MPU6050;.\Hardware\OLED_2;.\Hardware\hardware_I2C;.\Hardware\hardware_AD;.\Hardware\hardware_AD_DMA;.\Hardware\hardware_Serial;.\Hardware\Motor;.\Hardware\LightSensor;.\Hardware\hardware_JY60;.\Hardware\key;.\APP\menu_system;.\APP\PID_system</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -697,16 +697,6 @@
               <FilePath>.\Hardware\PWM.c</FilePath>
             </File>
             <File>
-              <FileName>PID_system.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Hardware\PID_system.c</FilePath>
-            </File>
-            <File>
-              <FileName>PID_system.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\PID_system.h</FilePath>
-            </File>
-            <File>
               <FileName>PC13_LED.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Hardware\PC13_LED.c</FilePath>
@@ -875,6 +865,36 @@
               <FileName>stm32f10x_it.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\User\stm32f10x_it.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>APP\PID_system</GroupName>
+          <Files>
+            <File>
+              <FileName>PID_system.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\APP\PID_system\PID_system.c</FilePath>
+            </File>
+            <File>
+              <FileName>PID_system.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\APP\PID_system\PID_system.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>APP\menu_system</GroupName>
+          <Files>
+            <File>
+              <FileName>menu_system.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\APP\menu_system\menu_system.c</FilePath>
+            </File>
+            <File>
+              <FileName>menu_system.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\APP\menu_system\menu_system.h</FilePath>
             </File>
           </Files>
         </Group>
