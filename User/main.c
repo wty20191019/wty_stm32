@@ -74,9 +74,9 @@ void PID_System_Init(void)
     PID_differential_speed_track_line.Target = 0.0f;       // 目标值
     PID_differential_speed_track_line.Actual = 0.0f;       // 实际值
     PID_differential_speed_track_line.Out = 0.0f;          // 输出值
-    PID_differential_speed_track_line.Kp = 3.723f;         // 比例系数
-    PID_differential_speed_track_line.Ki = 0.0002f;        // 积分系数
-    PID_differential_speed_track_line.Kd = 17.33102f;      // 微分系数
+    PID_differential_speed_track_line.Kp = 2.848;         // 比例系数
+    PID_differential_speed_track_line.Ki = 0.0223;        // 积分系数
+    PID_differential_speed_track_line.Kd = 21.20375;      // 微分系数
     PID_differential_speed_track_line.Error0 = 0.0f;       // 本次误差
     PID_differential_speed_track_line.Error1 = 0.0f;       // 上次误差
     PID_differential_speed_track_line.ErrorInt = 0.0f;     // 误差积分
@@ -337,8 +337,8 @@ void APP_OLED_Display(void)
 
 void APP (void)
 {
-    Menu_Update();
-    //APP_OLED_Display();
+    //Menu_Update();
+    APP_OLED_Display();
     if(RunState_APP_track_line == 1 ){APP_track_line(500);}
     else{APP_track_line(0);}
     
