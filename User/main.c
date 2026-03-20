@@ -18,17 +18,18 @@
         #include "OLED.h"               //Base    hardware_I2C2.h  B6 B7
         #include "menu_system.h"        //base    key  OLED
 
-#include "Serial.h"                     //Base    hardware_Serial1   USART   TTL     A9  A10
+#include "Serial.h"                     //Base    hardware_Serial1   USART   TTL     A9  A10     BT_HC-04
 #include "Serial_2.h"                   //Base    hardware_Serial2   USART   TTL     A2  A3
 #include "Serial_3.h"                   //Base    hardware_Serial3   USART   TTL     B10 B11
         #include "jy60.h"               //Base    Serial_3.h
+        #include "SYN6288.h"            //Base    Serial_2.h
 
 
 #include "PWM.h"                        //Base    TIM2_CH1(PA0)_CH2(PA1)
 #include "Motor.h"                      //Base    PWM.h  TIM2_    H1(PA0)PB8 PB9   CH2(PA1PA14 PB15
 
 #include "PID_system.h"                 //base
-#include "LightSensor.h"                //base    A4 A5 A6 A7 B1 B0 C15 C14 
+#include "LightSensor.h"                //base    A4 A5 A6 A7 B1 B0 C15 C14   
 
 
 
@@ -281,6 +282,17 @@ void Test_PC13_LED(void)
 //===================================================================================================
 // APP 任务                     (50ms)
 //===================================================================================================
+void APP_SYN6288_sound (void)
+{
+
+
+
+SYN6288_sound("你好");
+SCH_Delay(10000);
+
+
+}
+
 void APP_track_line(int16_t speed)
 {
     if(speed>0)
@@ -343,6 +355,7 @@ void APP (void)
     else{APP_track_line(0);}
     
 
+
 }
 
 
@@ -369,12 +382,18 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     
     JY60_Init();
     
+    SYN6288_Init();
+    
     TIM2_PWM_Init();
     Motor_Init();
     PID_System_Init();
     LightSensor_Init();
     
     Menu_Init();
+    
+    SYN6288_set_encode_format(SYN6288_ENCODE_GB2312);
+
+    SYN6288_set_volume(1);
 
 //===================================================================================================
 //systick 调度器                                (0->1->2)          //systick_scheduler.h
@@ -384,15 +403,17 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     SCH_AddTask(Serial_ProcessRxData    ,10     ,8      );
     SCH_AddTask(APP                     ,20     ,9      );
     SCH_AddTask(Test_PC13_LED           ,20     ,10     );      
+    SCH_AddTask(APP_SYN6288_sound       ,500   ,10     );
 
 //===================================================================================================
+
 
     while(1)
     {
         
         //启动调度器=================
         SCH_Dispatch();
-        //__WFI(); //__WFI();开发环境别用，可能无法烧录
+        //__WFI(); 
         //===========================
         
     }

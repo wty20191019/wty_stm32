@@ -337,7 +337,7 @@
               <MiscControls>--no-multibyte-chars</MiscControls>
               <Define>USE_STDPERIPH_DRIVER</Define>
               <Undefine></Undefine>
-              <IncludePath>.\Start;.\Library;.\User;.\System;.\Hardware;.\Hardware\MPU6050;.\Hardware\OLED_2;.\Hardware\hardware_I2C;.\Hardware\hardware_AD;.\Hardware\hardware_AD_DMA;.\Hardware\hardware_Serial;.\Hardware\Motor;.\Hardware\LightSensor;.\Hardware\hardware_JY60;.\Hardware\key;.\APP\menu_system;.\APP\PID_system</IncludePath>
+              <IncludePath>.\Start;.\Library;.\User;.\System;.\Hardware;.\Hardware\MPU6050;.\Hardware\OLED_2;.\Hardware\hardware_I2C;.\Hardware\hardware_AD;.\Hardware\hardware_AD_DMA;.\Hardware\hardware_Serial;.\Hardware\Motor;.\Hardware\LightSensor;.\Hardware\hardware_JY60;.\Hardware\key;.\APP\menu_system;.\APP\PID_system;.\Hardware\SYN6288</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -840,6 +840,21 @@
               <FileName>jy60.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\Hardware\hardware_JY60\jy60.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Hardware\SYN6288</GroupName>
+          <Files>
+            <File>
+              <FileName>SYN6288.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Hardware\SYN6288\SYN6288.c</FilePath>
+            </File>
+            <File>
+              <FileName>SYN6288.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardware\SYN6288\SYN6288.h</FilePath>
             </File>
           </Files>
         </Group>
