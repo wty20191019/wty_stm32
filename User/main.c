@@ -403,13 +403,15 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     SCH_AddTask(Serial_ProcessRxData    ,10     ,8      );
     SCH_AddTask(APP                     ,20     ,9      );
     SCH_AddTask(Test_PC13_LED           ,20     ,10     );      
-    SCH_AddTask(APP_SYN6288_sound       ,500   ,10     );
+//    SCH_AddTask(APP_SYN6288_sound       ,500   ,10     );
 
 //===================================================================================================
 
 
     while(1)
     {
+        
+        
         
         //启动调度器=================
         SCH_Dispatch();
