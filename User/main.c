@@ -317,10 +317,21 @@ void APP_OLED_Display(void)
     OLED_Clear(); 
 //------------------------------------
     // OLED显示数字滚动                                                                         
-    static uint16_t i = 0;
-    OLED_ShowNum(i*6, 0, i, 2, OLED_6X8);
-    i++;
-    i = (i > 20 ? 0 : i);
+    //static uint16_t i = 0;
+    if (Key12_state==0)
+    {
+        OLED_ShowString(0, 0, "0", OLED_6X8);
+        
+    }
+    else if (Key12_state==1)
+    {
+        OLED_ShowString(0, 0, "1", OLED_6X8);
+        
+    }
+
+    // OLED_ShowNum(i*6, 0, i, 2, OLED_6X8);
+    // i++;
+    // i = (i > 20 ? 0 : i);
     
     //OLED_ShowFloatNum(0*8,0*8,1.2,2,1,OLED_6X8);
     
@@ -336,8 +347,7 @@ void APP (void)
 {
     
     APP_OLED_Display();
-    if(RunState_APP_track_line == 1 ){APP_track_line(500);}
-    else{APP_track_line(0);}
+    Read_Key();
     
 
 }
