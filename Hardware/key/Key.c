@@ -3,7 +3,7 @@
 
 // 常量定义
 #define DEBOUNCE_COUNT_THRESHOLD    2                                   // 消抖阈值
-#define LONG_PRESS_THRESHOLD        2 * DEBOUNCE_COUNT_THRESHOLD        // 长按阈值，单位APP_TICK（APP_TICK为APP调度周期）
+#define LONG_PRESS_THRESHOLD        3 * DEBOUNCE_COUNT_THRESHOLD        // 长按阈值，单位APP_TICK（APP_TICK为APP调度周期）
 #define KEY_PRESSED_LEVEL           1
 #define KEY_RELEASED_LEVEL          0
 

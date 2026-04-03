@@ -1,8 +1,9 @@
 //===================================================================================================
 //#include
 //===================================================================================================
-
 #include "stm32f10x.h"                  //Device header
+#include "stm32f10x_flash.h"            //Base    Flash
+#include "MYflash.h"                    //base    flash storage
 #include "systick_scheduler.h"          //Base    systick
 #include "DWT_Delay.h"                  //Base    DWT
 #include "math.h"
@@ -27,6 +28,12 @@
 
 #include "PID_system.h"                 //base
 #include "LightSensor.h"                //base    A4 A5 A6 A7 B1 B0 C15 C14 
+
+
+
+
+
+
 
 
 //===================================================================================================
@@ -58,44 +65,95 @@ JY60_AngleData_t* JY60_angle ;
 int16_t recv_Yaw;
 int16_t recv_Pitch; 
 
-PID_t PID_differential_speed_track_line;
-PID_t PID_differential_speed_track_Pose;
+typedef struct {
+    PID_t PID_differential_speed_track_line;
+    PID_t PID_differential_speed_track_Pose;
+} All_data_t;
+
+static All_data_t All_data;
+
+typedef struct {
+    uint32_t magic;
+    All_data_t data;
+    uint32_t checksum;
+} AllData_Flash_t;
+
+#define ALL_DATA_FLASH_MAGIC ((uint32_t)0x414C4C44)
+#define ALL_DATA_FLASH_LOAD  ((uint8_t)0)
+#define ALL_DATA_FLASH_SAVE  ((uint8_t)1)
+
+static uint32_t AllData_FlashChecksum(const AllData_Flash_t *p)
+{
+    const uint32_t *word = (const uint32_t *)p;
+    uint32_t sum = 0;
+    uint8_t i;
+
+    for (i = 0; i < (sizeof(AllData_Flash_t) / 4) - 1; i++)
+    {
+        sum ^= word[i];
+    }
+
+    return sum;
+}
+
+
+void AllData_FlashSync(uint8_t mode)
+{
+    AllData_Flash_t block;
+
+    if (mode == ALL_DATA_FLASH_SAVE)
+    {
+        block.magic = ALL_DATA_FLASH_MAGIC;
+        block.data = All_data;
+        block.checksum = AllData_FlashChecksum(&block);
+        (void)MYFLASH_Param_Write(&block, (uint16_t)sizeof(block));
+    }
+    else
+    {
+        if (MYFLASH_Param_Read(&block, (uint16_t)sizeof(block)) == MYFLASH_OK)
+        {
+            if ((block.magic == ALL_DATA_FLASH_MAGIC) && (block.checksum == AllData_FlashChecksum(&block)))
+            {
+                All_data = block.data;
+            }
+        }
+    }
+}
+
+
+
 
 //===================================================================================================
 // PID参数初始化
 //===================================================================================================
 void PID_System_Init(void)
 {
+    All_data.PID_differential_speed_track_line.Target = 0.0f;
+    All_data.PID_differential_speed_track_line.Actual = 0.0f;
+    All_data.PID_differential_speed_track_line.Out = 0.0f;
+    All_data.PID_differential_speed_track_line.Kp = 3.723f;
+    All_data.PID_differential_speed_track_line.Ki = 0.0002f;
+    All_data.PID_differential_speed_track_line.Kd = 17.33102f;
+    All_data.PID_differential_speed_track_line.Error0 = 0.0f;
+    All_data.PID_differential_speed_track_line.Error1 = 0.0f;
+    All_data.PID_differential_speed_track_line.ErrorInt = 0.0f;
+    All_data.PID_differential_speed_track_line.OutMax = 500.0f;
+    All_data.PID_differential_speed_track_line.OutMin = -500.0f;
 
-    // PID_differential_speed_track_line
-    PID_differential_speed_track_line.Target = 0.0f;       // 目标值
-    PID_differential_speed_track_line.Actual = 0.0f;       // 实际值
-    PID_differential_speed_track_line.Out = 0.0f;          // 输出值
-    PID_differential_speed_track_line.Kp = 3.723f;         // 比例系数
-    PID_differential_speed_track_line.Ki = 0.0002f;        // 积分系数
-    PID_differential_speed_track_line.Kd = 17.33102f;      // 微分系数
-    PID_differential_speed_track_line.Error0 = 0.0f;       // 本次误差
-    PID_differential_speed_track_line.Error1 = 0.0f;       // 上次误差
-    PID_differential_speed_track_line.ErrorInt = 0.0f;     // 误差积分
-    PID_differential_speed_track_line.OutMax = 500.0f;     // 输出最大值
-    PID_differential_speed_track_line.OutMin = -500.0f;    // 输出最小值
-    
-    
-    
-    PID_differential_speed_track_Pose.Target = 0.0f;       // 目标值
-    PID_differential_speed_track_Pose.Actual = 0.0f;       // 实际值
-    PID_differential_speed_track_Pose.Out = 0.0f;          // 输出值
-    PID_differential_speed_track_Pose.Kp = 3.723f;         // 比例系数
-    PID_differential_speed_track_Pose.Ki = 0.0002f;        // 积分系数
-    PID_differential_speed_track_Pose.Kd = 17.33102f;      // 微分系数
-    PID_differential_speed_track_Pose.Error0 = 0.0f;       // 本次误差
-    PID_differential_speed_track_Pose.Error1 = 0.0f;       // 上次误差
-    PID_differential_speed_track_Pose.ErrorInt = 0.0f;     // 误差积分
-    PID_differential_speed_track_Pose.OutMax = 500.0f;     // 输出最大值
-    PID_differential_speed_track_Pose.OutMin = -500.0f;    // 输出最小值
-    
-    
+    All_data.PID_differential_speed_track_Pose.Target = 0.0f;
+    All_data.PID_differential_speed_track_Pose.Actual = 0.0f;
+    All_data.PID_differential_speed_track_Pose.Out = 0.0f;
+    All_data.PID_differential_speed_track_Pose.Kp = 3.723f;
+    All_data.PID_differential_speed_track_Pose.Ki = 0.0002f;
+    All_data.PID_differential_speed_track_Pose.Kd = 17.33102f;
+    All_data.PID_differential_speed_track_Pose.Error0 = 0.0f;
+    All_data.PID_differential_speed_track_Pose.Error1 = 0.0f;
+    All_data.PID_differential_speed_track_Pose.ErrorInt = 0.0f;
+    All_data.PID_differential_speed_track_Pose.OutMax = 500.0f;
+    All_data.PID_differential_speed_track_Pose.OutMin = -500.0f;
 }
+
+
 
 
 
@@ -197,7 +255,7 @@ void Serial_ProcessRxData(void)
                         float FloatValue_1 = atoi(Value);
                         Serial_Printf("slider,1,%d\r\n", FloatValue_1);
                         
-                        PID_differential_speed_track_Pose.Target=FloatValue_1;
+                        All_data.PID_differential_speed_track_Pose.Target=FloatValue_1;
                         
                     }
                     else if (strcmp(Name, "2") == 0)
@@ -205,7 +263,7 @@ void Serial_ProcessRxData(void)
                         float FloatValue_2 = atof(Value);
                         Serial_Printf("slider,2,%f\r\n", FloatValue_2);
                         
-                        PID_differential_speed_track_line.Kp=FloatValue_2;
+                        All_data.PID_differential_speed_track_line.Kp=FloatValue_2;
                         
                     }
                     else if (strcmp(Name, "3") == 0)
@@ -213,7 +271,7 @@ void Serial_ProcessRxData(void)
                         float FloatValue_3 = atof(Value);
                         Serial_Printf("slider,3,%f\r\n", FloatValue_3);
                         
-                        PID_differential_speed_track_line.Ki = FloatValue_3;
+                        All_data.PID_differential_speed_track_line.Ki = FloatValue_3;
                         
                     }
                     else if (strcmp(Name, "4") == 0)
@@ -221,7 +279,7 @@ void Serial_ProcessRxData(void)
                         float FloatValue_4 = atof(Value);
                         Serial_Printf("slider,4,%f\r\n", FloatValue_4);
                         
-                        PID_differential_speed_track_line.Kd = FloatValue_4;
+                        All_data.PID_differential_speed_track_line.Kd = FloatValue_4;
                         
                     }
                 }
@@ -282,11 +340,11 @@ void APP_track_line(int16_t speed)
 {
     if(speed>0)
     {
-        PID_differential_speed_track_line.Actual = LightSensor_GetPos();
-        PID_Update(&PID_differential_speed_track_line);
+        All_data.PID_differential_speed_track_line.Actual = LightSensor_GetPos();
+        PID_Update(&All_data.PID_differential_speed_track_line);
         
-        Motor_Set_TIM2_ch1_PWMA(speed + PID_differential_speed_track_line.Out);
-        Motor_Set_TIM2_ch2_PWMB(speed - PID_differential_speed_track_line.Out);
+        Motor_Set_TIM2_ch1_PWMA(speed + All_data.PID_differential_speed_track_line.Out);
+        Motor_Set_TIM2_ch2_PWMB(speed - All_data.PID_differential_speed_track_line.Out);
      }
      else
      {
@@ -299,11 +357,11 @@ void APP_track_Pose(int16_t speed)
 {
     if(speed>0)
     {
-        PID_differential_speed_track_Pose.Actual = JY60_angle->yaw;
-        PID_Update(&PID_differential_speed_track_Pose);
+        All_data.PID_differential_speed_track_Pose.Actual = JY60_angle->yaw;
+        PID_Update(&All_data.PID_differential_speed_track_Pose);
         
-        Motor_Set_TIM2_ch1_PWMA(speed + PID_differential_speed_track_Pose.Out);
-        Motor_Set_TIM2_ch2_PWMB(speed - PID_differential_speed_track_Pose.Out);
+        Motor_Set_TIM2_ch1_PWMA(speed + All_data.PID_differential_speed_track_Pose.Out);
+        Motor_Set_TIM2_ch2_PWMB(speed - All_data.PID_differential_speed_track_Pose.Out);
      }
      else
      {
@@ -317,10 +375,12 @@ void Read_Key(void)
 {
     ReadInputDataBit_GPIOB_Pin_13();
     ReadInputDataBit_GPIOB_Pin_12();
-
-
 }
 
+
+// 菜单管理函数
+void APP_menu_OLED_Display(void)
+{
 /*
  * 函数名：APP_menu_OLED_Display
  * 作用：
@@ -351,8 +411,8 @@ void Read_Key(void)
  * 菜单层级：
  *   - MENU_LEVEL_HARDWARE_SELECT：选择硬件
  *   - MENU_LEVEL_PARAM_SELECT：选择参数
- *   - MENU_LEVEL_PARAM_EDIT：编辑参数值
- *   - MENU_LEVEL_STEP_EDIT：编辑步进值
+ *   - MENU_LEVEL_PARAM_EDIT：编辑参数值，并用 ^ 指示当前修改位
+ *   - MENU_LEVEL_STEP_EDIT：选择步进档位，并用 ^ 指示当前档位
  *
  * 扩展配置入口（改菜单时优先改这里）：
  *   - MENU_HARDWARE_COUNT：硬件数量
@@ -362,9 +422,7 @@ void Read_Key(void)
  *   - MENU_PARAM_VISIBLE_COUNT：参数页可见行数（滚动窗口高度）
  *   - hardware_names / param_names / param_values / step_options：菜单数据源
  */
-// 菜单管理函数
-void APP_menu_OLED_Display(void)
-{
+
 
 /*
  * 菜单修改说明：
@@ -377,10 +435,10 @@ void APP_menu_OLED_Display(void)
 #define MENU_LEVEL_PARAM_EDIT         2
 #define MENU_LEVEL_STEP_EDIT          3
 
-#define MENU_HARDWARE_COUNT           5
+#define MENU_HARDWARE_COUNT           2
 #define MENU_PARAM_COUNT              5
-#define MENU_STEP_COUNT               8
-#define MENU_NAME_LEN                 10
+#define MENU_STEP_COUNT               10
+#define MENU_NAME_LEN                 16
 #define MENU_HARDWARE_VISIBLE_COUNT   4
 #define MENU_PARAM_VISIBLE_COUNT      3
 
@@ -391,21 +449,33 @@ void APP_menu_OLED_Display(void)
     static uint8_t param_index = 0;         // 当前选择的参数索引
     static uint8_t hardware_view_start = 0; // 硬件列表窗口起始索引
     static uint8_t param_view_start = 0;    // 参数列表窗口起始索引
-    static float param_values[MENU_HARDWARE_COUNT][MENU_PARAM_COUNT]
-    =   {
-            {3.723f, 0.0002f, 17.33102f, 0.0f, 0.0f},
-            {100.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-            {0.0f, 1.0f, 0.0f, 0.0f, 0.0f},
-            {0.0f, 2.0f, 0.0f, 0.0f, 0.0f},
-            {0.0f, 3.0f, 0.0f, 0.0f, 0.0f}
-        };                                  // 各硬件各参数独立存储
+    static uint8_t save_request = 0;        // 退出编辑后触发一次Flash保存
+    static float param_values[MENU_HARDWARE_COUNT][MENU_PARAM_COUNT];// 各硬件各参数独立存储
+    static uint8_t menu_inited = 0;
+
+    if (menu_inited == 0)
+    {
+        param_values[0][0] = All_data.PID_differential_speed_track_line.Kp;
+        param_values[0][1] = All_data.PID_differential_speed_track_line.Ki;
+        param_values[0][2] = All_data.PID_differential_speed_track_line.Kd;
+        param_values[0][3] = All_data.PID_differential_speed_track_line.OutMax;
+        param_values[0][4] = All_data.PID_differential_speed_track_line.OutMin;
+
+        param_values[1][0] = All_data.PID_differential_speed_track_Pose.Kp;
+        param_values[1][1] = All_data.PID_differential_speed_track_Pose.Ki;
+        param_values[1][2] = All_data.PID_differential_speed_track_Pose.Kd;
+        param_values[1][3] = All_data.PID_differential_speed_track_Pose.OutMax;
+        param_values[1][4] = All_data.PID_differential_speed_track_Pose.OutMin;
+
+        menu_inited = 1;
+    }
 
     static uint8_t step_index = 4;          // 当前步进档位索引(默认0.1)
-    static float step_value = 0.1f;         // 步进等级
     static uint8_t edit_param = 0;          // 是否编辑参数值
     static uint8_t edit_step = 0;           // 是否编辑步进值
 
-    static const float step_options[MENU_STEP_COUNT] = {
+    static const float step_options[MENU_STEP_COUNT]
+                                         = {
                                             0.00001f,
                                             0.0001f,
                                             0.001f,
@@ -413,25 +483,25 @@ void APP_menu_OLED_Display(void)
                                             0.1f,
                                             1.0f,
                                             10.0f,
-                                            100.0f};
+                                            100.0f,
+                                            1000.0f,
+                                            10000.0f
+                                            };
+
+    /* 运行时统一按索引同步当前步进，避免显示指示与实际步进不一致 */
     
     // 硬件名称
     static char hardware_names[MENU_HARDWARE_COUNT][MENU_NAME_LEN] 
-    =   {   "fans",
-            "motor",
-            "sensor",
-            "servo",
-            "other"
+    =   {   
+            "track_line",
+            "track_Pose"
         };
     
     // 参数名称
     static char param_names[MENU_HARDWARE_COUNT][MENU_PARAM_COUNT][MENU_NAME_LEN]
     =   {
-            {"K_p", "K_i", "K_d", "K_f", "K_r"},
-            {"speed", "torque", "pos", "vel", "acc"},
-            {"offset", "gain", "filter", "threshold", "deadband"},
-            {"offset", "gain", "filter", "threshold", "deadband"},
-            {"offset", "gain", "filter", "threshold", "deadband"}
+            {"K_p", "K_i", "K_d", "OMax", "OMin"},
+            {"K_p", "K_i", "K_d", "OMax", "OMin"}
         };
 
     uint8_t key12_event = Key12_state;
@@ -454,14 +524,14 @@ void APP_menu_OLED_Display(void)
             } 
             else if (menu_level == MENU_LEVEL_PARAM_EDIT) { // 2级菜单：调节参数
                 if (edit_param) {
-                    param_values[hardware_index][param_index] -= step_value;
+                    param_values[hardware_index][param_index] -= step_options[step_index];
+                    save_request = 1;
                 }
             } 
             else if (menu_level == MENU_LEVEL_STEP_EDIT) { // 3级菜单：步进等级设置
                 if (edit_step) {
-                    if (step_index > 0) {
-                        step_index--;
-                        step_value = step_options[step_index];
+                    if (step_index < (MENU_STEP_COUNT - 1)) {
+                        step_index++;
                     }
                 }
             }
@@ -514,14 +584,14 @@ void APP_menu_OLED_Display(void)
             } 
             else if (menu_level == MENU_LEVEL_PARAM_EDIT) { // 2级菜单：调节参数
                 if (edit_param) {
-                    param_values[hardware_index][param_index] += step_value;
+                    param_values[hardware_index][param_index] += step_options[step_index];
+                    save_request = 1;
                 }
             } 
             else if (menu_level == MENU_LEVEL_STEP_EDIT) { // 3级菜单：步进等级设置
                 if (edit_step) {
-                    if (step_index < (MENU_STEP_COUNT - 1)) {
-                        step_index++;
-                        step_value = step_options[step_index];
+                    if (step_index > 0) {
+                        step_index--;
                     }
                 }
             }
@@ -534,6 +604,7 @@ void APP_menu_OLED_Display(void)
             else if (menu_level == MENU_LEVEL_PARAM_EDIT) { // 2级菜单：返回1级菜单
                 edit_param = 0;
                 menu_level = MENU_LEVEL_PARAM_SELECT;
+                save_request = 1;
             } 
             else if (menu_level == MENU_LEVEL_STEP_EDIT) { // 3级菜单：返回2级菜单
                 edit_step = 0;
@@ -548,6 +619,13 @@ void APP_menu_OLED_Display(void)
     
     // 临时缓冲区用于字符串格式化
     char buffer[30];
+    uint8_t step_cursor_x;
+
+    if (step_index >= 5) {
+        step_cursor_x = (uint8_t)(48 - (step_index - 5) * 8); // 个位到高位整数
+    } else {
+        step_cursor_x = (uint8_t)(64 + (4 - step_index) * 8); // 小数第一位到第五位
+    }
 
     if (hardware_index < hardware_view_start) {
         hardware_view_start = hardware_index;
@@ -562,10 +640,24 @@ void APP_menu_OLED_Display(void)
     }
 
     // 将菜单参数写回实际控制参数
-    PID_differential_speed_track_line.Kp = param_values[0][0];
-    PID_differential_speed_track_line.Ki = param_values[0][1];
-    PID_differential_speed_track_line.Kd = param_values[0][2];
-    PID_differential_speed_track_Pose.Target = param_values[1][0];
+    All_data.PID_differential_speed_track_line.Kp       = param_values[0][0];
+    All_data.PID_differential_speed_track_line.Ki       = param_values[0][1];
+    All_data.PID_differential_speed_track_line.Kd       = param_values[0][2];
+    All_data.PID_differential_speed_track_line.OutMax   = param_values[0][3];
+    All_data.PID_differential_speed_track_line.OutMin   = param_values[0][4];
+
+    All_data.PID_differential_speed_track_Pose.Kp       = param_values[1][0];
+    All_data.PID_differential_speed_track_Pose.Ki       = param_values[1][1];
+    All_data.PID_differential_speed_track_Pose.Kd       = param_values[1][2];
+    All_data.PID_differential_speed_track_Pose.OutMax   = param_values[1][3];
+    All_data.PID_differential_speed_track_Pose.OutMin   = param_values[1][4];
+    
+
+    if (save_request)
+    {
+        AllData_FlashSync(ALL_DATA_FLASH_SAVE);
+        save_request = 0;
+    }
     
     // 根据菜单级别显示不同界面
     if (menu_level == MENU_LEVEL_HARDWARE_SELECT) { // 0级菜单：选择硬件
@@ -654,38 +746,24 @@ void APP_menu_OLED_Display(void)
             // 显示参数值
             OLED_ShowFloatNum(8, 20, param_values[hardware_index][param_index], 5, 5, OLED_8X16);
         }
+        if (edit_param) {
+            OLED_ShowChar(step_cursor_x, 36, '^', OLED_8X16);
+        }
         
-        // 第三行：步进值
-        OLED_ShowString(0, 40, "Step: ", OLED_6X8);
-        OLED_ShowFloatNum(36, 40, step_value, 5, 5, OLED_6X8);
     } 
     else if (menu_level == MENU_LEVEL_STEP_EDIT) { // 3级菜单：步进等级设置
         // 第一行：参数名
         OLED_ShowString(0, 0, param_names[hardware_index][param_index], OLED_8X16);
         
         // 第二行：参数值
-        OLED_ShowFloatNum(0, 20, param_values[hardware_index][param_index], 5, 5, OLED_8X16);
+        OLED_ShowFloatNum(8, 20, param_values[hardware_index][param_index], 5, 5, OLED_8X16);
         
-        // 第三行：步进值
+        // 第三行：仅显示步进档位光标
         if (edit_step) {
-            // 显示">"符号
-            OLED_ShowChar(0, 40, '>', OLED_6X8);
-            // 显示"Step: "
-            OLED_ShowString(8, 40, "Step: ", OLED_6X8);
-            // 显示步进值
-            OLED_ShowFloatNum(44, 40, step_value, 5, 5, OLED_6X8);
-        } else {
-            // 显示空格
-            OLED_ShowChar(0, 40, ' ', OLED_6X8);
-            // 显示"Step: "
-            OLED_ShowString(8, 40, "Step: ", OLED_6X8);
-            // 显示步进值
-            OLED_ShowFloatNum(44, 40, step_value, 5, 5, OLED_6X8);
+            OLED_ShowChar(step_cursor_x, 36, '^', OLED_8X16);
         }
     }
 }
-
-
 
 
 void APP_OLED_Display(void)
@@ -719,8 +797,6 @@ OLED_Update();//
 
 
 
-
-
 int main(void)
 {
 // 设置NVIC优先级分组================================================================================
@@ -747,6 +823,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     TIM2_PWM_Init();
     Motor_Init();
     PID_System_Init();
+    AllData_FlashSync(ALL_DATA_FLASH_LOAD);
     LightSensor_Init();
 
 
@@ -766,7 +843,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     SCH_AddTask(Serial_ProcessRxData    ,10     ,8      );
     SCH_AddTask(APP                     ,20     ,9      );
     SCH_AddTask(Test_PC13_LED           ,20     ,10     ); 
-    SCH_AddTask(Read_Key                ,1      ,7     );
+    SCH_AddTask(Read_Key                ,1      ,7      );
     
 
 //===================================================================================================

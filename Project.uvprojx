@@ -681,6 +681,16 @@
               <FileType>5</FileType>
               <FilePath>.\System\systick_scheduler.h</FilePath>
             </File>
+            <File>
+              <FileName>MYflash.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\System\MYflash.c</FilePath>
+            </File>
+            <File>
+              <FileName>MYflash.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\System\MYflash.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
