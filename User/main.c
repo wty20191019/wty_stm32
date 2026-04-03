@@ -747,7 +747,8 @@ void APP_menu_OLED_Display(void)
             OLED_ShowFloatNum(8, 20, param_values[hardware_index][param_index], 5, 5, OLED_8X16);
         }
         if (edit_param) {
-            OLED_ShowChar(step_cursor_x, 36, '^', OLED_8X16);
+            // OLED_ShowChar(step_cursor_x, 36, '^', OLED_8X16);
+            OLED_ReverseArea(step_cursor_x, 20, 8, 16);
         }
         
     } 
@@ -761,10 +762,12 @@ void APP_menu_OLED_Display(void)
         // 第三行：仅显示步进档位光标
         if (edit_step) {
             OLED_ShowChar(step_cursor_x, 36, '^', OLED_8X16);
+            // OLED_ReverseArea(step_cursor_x, 20, 8, 16);
+
         }
     }
 }
-
+    
 
 void APP_OLED_Display(void)
 {
