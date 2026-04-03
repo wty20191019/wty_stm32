@@ -312,28 +312,46 @@ void APP_track_Pose(int16_t speed)
      }
 }
 
+
+void Read_Key(void)
+{
+    ReadInputDataBit_GPIOB_Pin_13();
+    ReadInputDataBit_GPIOB_Pin_12();
+
+
+}
+
+
+
+
+
 void APP_OLED_Display(void)
 {
     OLED_Clear(); 
 //------------------------------------
     // OLED显示数字滚动                                                                         
-    //static uint16_t i = 0;
-    if (Key12_state==0)
-    {
-        OLED_ShowString(0, 0, "0", OLED_6X8);
-        
-    }
-    else if (Key12_state==1)
-    {
-        OLED_ShowString(0, 0, "1", OLED_6X8);
-        
-    }
+    static uint16_t i = 0;
+    static uint16_t J = 0;
 
-    // OLED_ShowNum(i*6, 0, i, 2, OLED_6X8);
-    // i++;
-    // i = (i > 20 ? 0 : i);
+    OLED_ShowNum(i*6, 0, i, 2, OLED_6X8);
+    i++;
+    i = (i > 20 ? 0 : i);
     
-    //OLED_ShowFloatNum(0*8,0*8,1.2,2,1,OLED_6X8);
+
+    OLED_ShowNum(0, 6, J, 1, OLED_6X8);
+    
+    if (Key12_state==1)
+    {
+        
+        J++;
+        
+    }
+    else if (Key12_state==2)
+    {
+        
+        J--;
+        
+    }
     
     
     
@@ -347,8 +365,6 @@ void APP (void)
 {
     
     APP_OLED_Display();
-    Read_Key();
-    
 
 }
 
@@ -391,13 +407,15 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
 
 
 //===================================================================================================
-//systick 调度器                                (0->1->2)
+//systick 调度器                                (0->1->2->14)
 //=============|函数====================|周期===|优先级=|============================================
 
     SCH_AddTask(jy60_PoseTask           ,10     ,7      );
     SCH_AddTask(Serial_ProcessRxData    ,10     ,8      );
     SCH_AddTask(APP                     ,20     ,9      );
-    SCH_AddTask(Test_PC13_LED           ,20     ,10     );      
+    SCH_AddTask(Test_PC13_LED           ,20     ,10     ); 
+    SCH_AddTask(Read_Key                ,2      ,11     );
+    
 
 //===================================================================================================
 
