@@ -6,10 +6,10 @@
 
 | 存储类型 | 计算方式 | 占用大小 | 总容量 | 使用率 |
 | :--- | :--- | :--- | :--- | :--- |
-| Flash (ROM) | Code + RO-data | 29.46 KB | 64 KB | 46.03% |
-| RAM | RW-data + ZI-data | 4.48 KB | 20 KB | 22.40% |
+| Flash (ROM) | Code + RO-data | 32.88 KB | 64 KB | 51.37% |
+| RAM | RW-data + ZI-data | 5.43 KB | 20 KB | 27.15% |
 
-> 数据来源：最近一次 Keil 构建输出（Code=26908, RO-data=3264, RW-data=516, ZI-data=4068）。
+> 数据来源：最近一次 Keil 构建输出（Code=30400, RO-data=3264, RW-data=412, ZI-data=5148）。
 
 ## 主要模块
 

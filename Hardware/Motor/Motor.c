@@ -33,7 +33,7 @@ void Motor_Set_TIM2_ch1_PWMA(int16_t ch1)
         GPIO_SetBits(GPIOB, GPIO_Pin_9);    // 反转
         TIM_SetCompare1(TIM2, -ch1);
     }
-    else
+    else if (ch1 == 0)
     {
         GPIO_SetBits(GPIOB, GPIO_Pin_8);
         GPIO_SetBits(GPIOB, GPIO_Pin_9);    // 停止
@@ -55,7 +55,7 @@ void Motor_Set_TIM2_ch2_PWMB(int16_t ch2)
         GPIO_SetBits(GPIOB, GPIO_Pin_15);     // 反转
         TIM_SetCompare2(TIM2, -ch2);
     }
-    else
+    else if (ch2 == 0)
     {
         GPIO_SetBits(GPIOB, GPIO_Pin_14);
         GPIO_SetBits(GPIOB, GPIO_Pin_15);     // 停止
