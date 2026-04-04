@@ -633,7 +633,11 @@ void APP_menu_OLED_Display(void)
             if (menu_level == MENU_LEVEL_1)
             { // 1级菜单：返回0级菜单
                 menu_level = MENU_LEVEL_0;
-                Ready_to_RNN = 1 ;
+                if( hardware_index==0 )
+                {
+                    Ready_to_RNN = 1 ;
+                }
+                
             } 
             else if (menu_level == MENU_LEVEL_2)
             { // 2级菜单：返回1级菜单
