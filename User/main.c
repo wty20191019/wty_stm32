@@ -40,17 +40,25 @@
 // 变量定义
 //===================================================================================================
 
-
-
-
 uint8_t RunState_APP_track_line = 0;
 uint8_t RunState_APP_track_Pose = 0;
 uint8_t keyState_key12 = 0;
 uint8_t keyState_key13 = 0;
 
 
+typedef enum 
+{
+    RNN_state_stop = 0,
+    RNN_state_track_line,
+    RNN_state_track_Pose,
+} RNN_state_t;
 
-// 串口接收帧解析状态变量
+RNN_state_t RNN_state = RNN_state_stop;
+
+int16_t Ready_to_RNN = 0 ;
+
+
+// 串口1接收帧解析状态变量
 uint8_t     rxBuffer[64];                   // 帧解析缓冲区大小 64
 uint8_t     inFrame;                        // 帧接收状态：0-未在帧内，1-正在接收帧  
 uint16_t    rxIndex;                        // 帧数据索引
@@ -164,7 +172,6 @@ void jy60_PoseTask(void)
 {
     
     if(JY60_DataReady()) 
-    
     {
         
         JY60_ParseData();
@@ -334,6 +341,18 @@ void Test_PC13_LED(void)
 }
 
 //===================================================================================================
+// Read_Key 任务
+//===================================================================================================
+void Read_Key(void)
+{
+    ReadInputDataBit_GPIOB_Pin_13();
+    ReadInputDataBit_GPIOB_Pin_12();
+}
+
+
+
+
+//===================================================================================================
 // APP 任务                     (50ms)
 //===================================================================================================
 void APP_track_line(int16_t speed)
@@ -370,60 +389,18 @@ void APP_track_Pose(int16_t speed)
      }
 }
 
-
-void Read_Key(void)
+void APP_track_stop(void)
 {
-    ReadInputDataBit_GPIOB_Pin_13();
-    ReadInputDataBit_GPIOB_Pin_12();
+        Motor_Set_TIM2_ch1_PWMA(0);
+        Motor_Set_TIM2_ch2_PWMB(0);
 }
+
+
 
 
 // 菜单管理函数
 void APP_menu_OLED_Display(void)
 {
-/*
- * 函数名：APP_menu_OLED_Display
- * 作用：
- *   1) 处理菜单按键事件（Key12/Key13）
- *   2) 维护菜单状态机（硬件选择/参数选择/参数编辑/步进编辑）
- *   3) 在OLED上绘制当前菜单界面（带列表滚动）
- *   4) 将菜单参数回写到控制参数（如PID）
- *
- * 调用方式：
- *   - 建议在周期任务中高频调用（当前工程在 APP() 中调用）
- *   - 本函数只负责“绘制到显存”，请在外层统一调用 OLED_Clear()/OLED_Update()
- *
- * 前置条件：
- *   - 已调用 OLED_Init()
- *   - 已调用 Key_Init()
- *   - 调度器中已周期调用 Read_Key()，确保 Key12_state/Key13_state 有事件
- *
- * 按键定义（由 Key.c 上报）：
- *   - key_event == 1：短按
- *   - key_event == 2：长按
- *
- * 当前菜单交互规则：
- *   - Key12短按：减小/上移
- *   - Key13短按：增大/下移
- *   - Key12长按：进入下一层
- *   - Key13长按：返回上一层
- *
- * 菜单层级：
- *   - MENU_LEVEL_HARDWARE_SELECT：选择硬件
- *   - MENU_LEVEL_PARAM_SELECT：选择参数
- *   - MENU_LEVEL_PARAM_EDIT：编辑参数值，并用 ^ 指示当前修改位
- *   - MENU_LEVEL_STEP_EDIT：选择步进档位，并用 ^ 指示当前档位
- *
- * 扩展配置入口（改菜单时优先改这里）：
- *   - MENU_HARDWARE_COUNT：硬件数量
- *   - MENU_PARAM_COUNT：每个硬件的参数数量
- *   - MENU_STEP_COUNT：步进档位数量
- *   - MENU_HARDWARE_VISIBLE_COUNT：硬件页可见行数（滚动窗口高度）
- *   - MENU_PARAM_VISIBLE_COUNT：参数页可见行数（滚动窗口高度）
- *   - hardware_names / param_names / param_values / step_options：菜单数据源
- */
-
-
 /*
  * 菜单修改说明：
  * 1) 修改硬件数量：改 MENU_HARDWARE_COUNT  ，并同步调整 hardware_names 项数
@@ -435,7 +412,7 @@ void APP_menu_OLED_Display(void)
 #define MENU_LEVEL_PARAM_EDIT         2
 #define MENU_LEVEL_STEP_EDIT          3
 
-#define MENU_HARDWARE_COUNT           2
+#define MENU_HARDWARE_COUNT           3
 #define MENU_PARAM_COUNT              5
 #define MENU_STEP_COUNT               10
 #define MENU_NAME_LEN                 16
@@ -454,23 +431,27 @@ void APP_menu_OLED_Display(void)
     static uint8_t menu_inited = 0;
 
     if (menu_inited == 0)
-    {
-        param_values[0][0] = All_data.PID_differential_speed_track_line.Kp;
-        param_values[0][1] = All_data.PID_differential_speed_track_line.Ki;
-        param_values[0][2] = All_data.PID_differential_speed_track_line.Kd;
-        param_values[0][3] = All_data.PID_differential_speed_track_line.OutMax;
-        param_values[0][4] = All_data.PID_differential_speed_track_line.OutMin;
+    {   
+        
+        param_values[0][0] = RNN_state;
 
-        param_values[1][0] = All_data.PID_differential_speed_track_Pose.Kp;
-        param_values[1][1] = All_data.PID_differential_speed_track_Pose.Ki;
-        param_values[1][2] = All_data.PID_differential_speed_track_Pose.Kd;
-        param_values[1][3] = All_data.PID_differential_speed_track_Pose.OutMax;
-        param_values[1][4] = All_data.PID_differential_speed_track_Pose.OutMin;
+
+        param_values[1][0] = All_data.PID_differential_speed_track_line.Kp;
+        param_values[1][1] = All_data.PID_differential_speed_track_line.Ki;
+        param_values[1][2] = All_data.PID_differential_speed_track_line.Kd;
+        param_values[1][3] = All_data.PID_differential_speed_track_line.OutMax;
+        param_values[1][4] = All_data.PID_differential_speed_track_line.OutMin;
+
+        param_values[2][0] = All_data.PID_differential_speed_track_Pose.Kp;
+        param_values[2][1] = All_data.PID_differential_speed_track_Pose.Ki;
+        param_values[2][2] = All_data.PID_differential_speed_track_Pose.Kd;
+        param_values[2][3] = All_data.PID_differential_speed_track_Pose.OutMax;
+        param_values[2][4] = All_data.PID_differential_speed_track_Pose.OutMin;
 
         menu_inited = 1;
     }
 
-    static uint8_t step_index = 4;          // 当前步进档位索引(默认0.1)
+    static uint8_t step_index = 5;          // 当前步进档位索引(默认1.0)
     static uint8_t edit_param = 0;          // 是否编辑参数值
     static uint8_t edit_step = 0;           // 是否编辑步进值
 
@@ -493,15 +474,18 @@ void APP_menu_OLED_Display(void)
     // 硬件名称
     static char hardware_names[MENU_HARDWARE_COUNT][MENU_NAME_LEN] 
     =   {   
+            "RUN_state",
             "track_line",
             "track_Pose"
+            
         };
     
     // 参数名称
     static char param_names[MENU_HARDWARE_COUNT][MENU_PARAM_COUNT][MENU_NAME_LEN]
     =   {
-            {"K_p", "K_i", "K_d", "OMax", "OMin"},
-            {"K_p", "K_i", "K_d", "OMax", "OMin"}
+            {"RUN_state", ""    , ""    , ""    ,   ""      },
+            {"K_p"      , "K_i" , "K_d" , "OMax" , "OMin"   },
+            {"K_p"      , "K_i" , "K_d" , "OMax" , "OMin"   }
         };
 
     uint8_t key12_event = Key12_state;
@@ -510,27 +494,37 @@ void APP_menu_OLED_Display(void)
     Key13_state = 0;
     
     // 处理Key12按键
-    switch (key12_event) {
+    switch (key12_event)
+    {
         case 1: // 减小
-            if (menu_level == MENU_LEVEL_HARDWARE_SELECT) { // 0级菜单：选择硬件
-                if (hardware_index > 0) {
+            if (menu_level == MENU_LEVEL_HARDWARE_SELECT)
+                { // 0级菜单：选择硬件
+                if (hardware_index > 0)
+                {
                     hardware_index--;
                 }
             } 
-            else if (menu_level == MENU_LEVEL_PARAM_SELECT) { // 1级菜单：选择参数
-                if (param_index > 0) {
+            else if (menu_level == MENU_LEVEL_PARAM_SELECT)
+                { // 1级菜单：选择参数
+                if (param_index > 0)
+                {
                     param_index--;
                 }
             } 
-            else if (menu_level == MENU_LEVEL_PARAM_EDIT) { // 2级菜单：调节参数
-                if (edit_param) {
+            else if (menu_level == MENU_LEVEL_PARAM_EDIT)
+                { // 2级菜单：调节参数
+                if (edit_param)
+                {
                     param_values[hardware_index][param_index] -= step_options[step_index];
                     save_request = 1;
                 }
             } 
-            else if (menu_level == MENU_LEVEL_STEP_EDIT) { // 3级菜单：步进等级设置
-                if (edit_step) {
-                    if (step_index < (MENU_STEP_COUNT - 1)) {
+            else if (menu_level == MENU_LEVEL_STEP_EDIT)
+                { // 3级菜单：步进等级设置
+                if (edit_step)
+                {
+                    if (step_index < (MENU_STEP_COUNT - 1))
+                {
                         step_index++;
                     }
                 }
@@ -538,29 +532,39 @@ void APP_menu_OLED_Display(void)
             break;
             
         case 2: // 进入
-            if (menu_level == MENU_LEVEL_HARDWARE_SELECT) { // 0级菜单：进入1级菜单
+            if (menu_level == MENU_LEVEL_HARDWARE_SELECT)
+                { // 0级菜单：进入1级菜单
                 param_index = 0; // 重置参数索引
                 param_view_start = 0;
                 menu_level = MENU_LEVEL_PARAM_SELECT;
+                Ready_to_RNN = 0 ;
             } 
-            else if (menu_level == MENU_LEVEL_PARAM_SELECT) { // 1级菜单：进入2级菜单
+            else if (menu_level == MENU_LEVEL_PARAM_SELECT)
+                { // 1级菜单：进入2级菜单
                 edit_param = 1; // 进入参数编辑模式
                 edit_step = 0;
                 menu_level = MENU_LEVEL_PARAM_EDIT;
+                Ready_to_RNN = 0 ;
             } 
-            else if (menu_level == MENU_LEVEL_PARAM_EDIT) { // 2级菜单：进入3级菜单
-                if (edit_param) {
+            else if (menu_level == MENU_LEVEL_PARAM_EDIT)
+                { // 2级菜单：进入3级菜单
+                if (edit_param)
+                {
                     // 切换到步进编辑
                     edit_param = 0;
                     edit_step = 1;
                     menu_level = MENU_LEVEL_STEP_EDIT;
+                    Ready_to_RNN = 0 ;
                 }
             } 
-            else if (menu_level == MENU_LEVEL_STEP_EDIT) { // 3级菜单：返回2级菜单
-                if (edit_step) {
+            else if (menu_level == MENU_LEVEL_STEP_EDIT)
+                { // 3级菜单：返回2级菜单
+                if (edit_step)
+                {
                     edit_step = 0;
                     edit_param = 1;
                     menu_level = MENU_LEVEL_PARAM_EDIT;
+                    Ready_to_RNN = 0 ;
                 }
             }
             break;
@@ -570,27 +574,37 @@ void APP_menu_OLED_Display(void)
     }
     
     // 处理Key13按键
-    switch (key13_event) {
+    switch (key13_event)
+    {
         case 1: // 增大
-            if (menu_level == MENU_LEVEL_HARDWARE_SELECT) { // 0级菜单：选择硬件
-                if (hardware_index < (MENU_HARDWARE_COUNT - 1)) {
+            if (menu_level == MENU_LEVEL_HARDWARE_SELECT)
+                { // 0级菜单：选择硬件
+                if (hardware_index < (MENU_HARDWARE_COUNT - 1))
+                {
                     hardware_index++;
                 }
             } 
-            else if (menu_level == MENU_LEVEL_PARAM_SELECT) { // 1级菜单：选择参数
-                if (param_index < (MENU_PARAM_COUNT - 1)) {
+            else if (menu_level == MENU_LEVEL_PARAM_SELECT)
+                { // 1级菜单：选择参数
+                if (param_index < (MENU_PARAM_COUNT - 1))
+                {
                     param_index++;
                 }
             } 
-            else if (menu_level == MENU_LEVEL_PARAM_EDIT) { // 2级菜单：调节参数
-                if (edit_param) {
+            else if (menu_level == MENU_LEVEL_PARAM_EDIT)
+                { // 2级菜单：调节参数
+                if (edit_param)
+                {
                     param_values[hardware_index][param_index] += step_options[step_index];
                     save_request = 1;
                 }
             } 
-            else if (menu_level == MENU_LEVEL_STEP_EDIT) { // 3级菜单：步进等级设置
-                if (edit_step) {
-                    if (step_index > 0) {
+            else if (menu_level == MENU_LEVEL_STEP_EDIT)
+                { // 3级菜单：步进等级设置
+                if (edit_step)
+                {
+                    if (step_index > 0)
+                {
                         step_index--;
                     }
                 }
@@ -598,18 +612,24 @@ void APP_menu_OLED_Display(void)
             break;
             
         case 2: // 退出
-            if (menu_level == MENU_LEVEL_PARAM_SELECT) { // 1级菜单：返回0级菜单
+            if (menu_level == MENU_LEVEL_PARAM_SELECT)
+                { // 1级菜单：返回0级菜单
                 menu_level = MENU_LEVEL_HARDWARE_SELECT;
+                Ready_to_RNN = 1 ;
             } 
-            else if (menu_level == MENU_LEVEL_PARAM_EDIT) { // 2级菜单：返回1级菜单
+            else if (menu_level == MENU_LEVEL_PARAM_EDIT)
+                { // 2级菜单：返回1级菜单
                 edit_param = 0;
                 menu_level = MENU_LEVEL_PARAM_SELECT;
                 save_request = 1;
+                Ready_to_RNN = 0 ;
             } 
-            else if (menu_level == MENU_LEVEL_STEP_EDIT) { // 3级菜单：返回2级菜单
+            else if (menu_level == MENU_LEVEL_STEP_EDIT)
+                { // 3级菜单：返回2级菜单
                 edit_step = 0;
                 edit_param = 1;
                 menu_level = MENU_LEVEL_PARAM_EDIT;
+                Ready_to_RNN = 0 ;
             }
             break;
             
@@ -621,36 +641,51 @@ void APP_menu_OLED_Display(void)
     char buffer[30];
     uint8_t step_cursor_x;
 
-    if (step_index >= 5) {
+    if (step_index >= 5)
+    {
         step_cursor_x = (uint8_t)(48 - (step_index - 5) * 8); // 个位到高位整数
-    } else {
+    }
+    else
+    {
         step_cursor_x = (uint8_t)(64 + (4 - step_index) * 8); // 小数第一位到第五位
     }
 
-    if (hardware_index < hardware_view_start) {
+
+
+    if (hardware_index < hardware_view_start)
+    {
         hardware_view_start = hardware_index;
-    } else if (hardware_index >= (hardware_view_start + MENU_HARDWARE_VISIBLE_COUNT)) {
+    }
+    else if (hardware_index >= (hardware_view_start + MENU_HARDWARE_VISIBLE_COUNT))
+    {
         hardware_view_start = hardware_index - MENU_HARDWARE_VISIBLE_COUNT + 1;
     }
 
-    if (param_index < param_view_start) {
+
+
+    if (param_index < param_view_start)
+    {
         param_view_start = param_index;
-    } else if (param_index >= (param_view_start + MENU_PARAM_VISIBLE_COUNT)) {
+    }
+    else if (param_index >= (param_view_start + MENU_PARAM_VISIBLE_COUNT))
+    {
         param_view_start = param_index - MENU_PARAM_VISIBLE_COUNT + 1;
     }
 
     // 将菜单参数写回实际控制参数
-    All_data.PID_differential_speed_track_line.Kp       = param_values[0][0];
-    All_data.PID_differential_speed_track_line.Ki       = param_values[0][1];
-    All_data.PID_differential_speed_track_line.Kd       = param_values[0][2];
-    All_data.PID_differential_speed_track_line.OutMax   = param_values[0][3];
-    All_data.PID_differential_speed_track_line.OutMin   = param_values[0][4];
 
-    All_data.PID_differential_speed_track_Pose.Kp       = param_values[1][0];
-    All_data.PID_differential_speed_track_Pose.Ki       = param_values[1][1];
-    All_data.PID_differential_speed_track_Pose.Kd       = param_values[1][2];
-    All_data.PID_differential_speed_track_Pose.OutMax   = param_values[1][3];
-    All_data.PID_differential_speed_track_Pose.OutMin   = param_values[1][4];
+
+    All_data.PID_differential_speed_track_line.Kp       = param_values[1][0];
+    All_data.PID_differential_speed_track_line.Ki       = param_values[1][1];
+    All_data.PID_differential_speed_track_line.Kd       = param_values[1][2];
+    All_data.PID_differential_speed_track_line.OutMax   = param_values[1][3];
+    All_data.PID_differential_speed_track_line.OutMin   = param_values[1][4];
+
+    All_data.PID_differential_speed_track_Pose.Kp       = param_values[2][0];
+    All_data.PID_differential_speed_track_Pose.Ki       = param_values[2][1];
+    All_data.PID_differential_speed_track_Pose.Kd       = param_values[2][2];
+    All_data.PID_differential_speed_track_Pose.OutMax   = param_values[2][3];
+    All_data.PID_differential_speed_track_Pose.OutMin   = param_values[2][4];
     
 
     if (save_request)
@@ -660,23 +695,28 @@ void APP_menu_OLED_Display(void)
     }
     
     // 根据菜单级别显示不同界面
-    if (menu_level == MENU_LEVEL_HARDWARE_SELECT) { // 0级菜单：选择硬件
-        OLED_ShowString(0, 0, "Select Hardware:", OLED_8X16);
+    if (menu_level == MENU_LEVEL_HARDWARE_SELECT)                           // 0级菜单：选择硬件
+    { 
+        OLED_ShowString(0, 0, "Select Hardware:", OLED_8X16);               
         
         // 显示当前窗口内的硬件选项
-        for (int row = 0; row < MENU_HARDWARE_VISIBLE_COUNT; row++) {
+        for (int row = 0; row < MENU_HARDWARE_VISIBLE_COUNT; row++)
+        {
             uint8_t i = hardware_view_start + row;
-            if (i >= MENU_HARDWARE_COUNT) {
+            if (i >= MENU_HARDWARE_COUNT) 
+            {
                 break;
             }
 
-            if (hardware_names[i][0] == '\0') {
+            if (hardware_names[i][0] == '\0')
+                {
                 sprintf(buffer, "HW%u", (unsigned int)i + 1);
             } else {
                 strcpy(buffer, hardware_names[i]);
             }
 
-            if (i == hardware_index) {
+            if (i == hardware_index)
+                {
                 // 显示">"符号
                 OLED_ShowChar(5, 16 + row * 12, '>', OLED_6X8);
                 // 显示硬件名称
@@ -689,7 +729,8 @@ void APP_menu_OLED_Display(void)
             }
         }
     } 
-    else if (menu_level == MENU_LEVEL_PARAM_SELECT) { // 1级菜单：选择参数
+    else if (menu_level == MENU_LEVEL_PARAM_SELECT)                         // 1级菜单：选择参数
+    { 
         OLED_ShowString(0, 0, "Select Parameter", OLED_8X16);
         
         // 显示当前硬件名称
@@ -697,19 +738,25 @@ void APP_menu_OLED_Display(void)
         OLED_ShowString(0, 16, buffer, OLED_6X8);
         
         // 显示当前窗口内的参数
-        for (int row = 0; row < MENU_PARAM_VISIBLE_COUNT; row++) {
+        for (int row = 0; row < MENU_PARAM_VISIBLE_COUNT; row++)
+        {
             uint8_t i = param_view_start + row;
-            if (i >= MENU_PARAM_COUNT) {
+            if (i >= MENU_PARAM_COUNT)
+            {
                 break;
             }
 
-            if (param_names[hardware_index][i][0] == '\0') {
+            if (param_names[hardware_index][i][0] == '\0')
+            {
                 sprintf(buffer, "P%u", (unsigned int)i + 1);
-            } else {
+            }
+            else
+            {
                 strcpy(buffer, param_names[hardware_index][i]);
             }
 
-            if (i == param_index) {
+            if (i == param_index)
+            {
                 // 显示">"符号
                 OLED_ShowChar(5, 28 + row * 12, '>', OLED_6X8);
                 // 显示参数名
@@ -718,7 +765,9 @@ void APP_menu_OLED_Display(void)
                 OLED_ShowString(40, 28 + row * 12, "=", OLED_6X8);
                 // 显示参数值
                 OLED_ShowFloatNum(48, 28 + row * 12, param_values[hardware_index][i], 5, 5, OLED_6X8);
-            } else {
+            }
+            else
+            {
                 // 显示空格
                 OLED_ShowChar(5, 28 + row * 12, ' ', OLED_6X8);
                 // 显示参数名
@@ -730,37 +779,43 @@ void APP_menu_OLED_Display(void)
             }
         }
     } 
-    else if (menu_level == MENU_LEVEL_PARAM_EDIT) { // 2级菜单：调节参数
+    else if (menu_level == MENU_LEVEL_PARAM_EDIT)                           // 2级菜单：调节参数
+    { 
         // 第一行：参数名
         OLED_ShowString(0, 0, param_names[hardware_index][param_index], OLED_8X16);
         
         // 第二行：参数值
-        if (edit_param) {
+        if (edit_param) 
+        {
             // 显示">"符号
             OLED_ShowChar(0, 20, '>', OLED_8X16);
             // 显示参数值
             OLED_ShowFloatNum(8, 20, param_values[hardware_index][param_index], 5, 5, OLED_8X16);
-        } else {
+        }
+        else
+        {
             // 显示空格
             OLED_ShowChar(0, 20, ' ', OLED_8X16);
             // 显示参数值
             OLED_ShowFloatNum(8, 20, param_values[hardware_index][param_index], 5, 5, OLED_8X16);
         }
-        if (edit_param) {
+        if (edit_param)
+        {
             // OLED_ShowChar(step_cursor_x, 36, '^', OLED_8X16);
             OLED_ReverseArea(step_cursor_x, 20, 8, 16);
         }
         
     } 
-    else if (menu_level == MENU_LEVEL_STEP_EDIT) { // 3级菜单：步进等级设置
-        // 第一行：参数名
+    else if (menu_level == MENU_LEVEL_STEP_EDIT)                            // 3级菜单：步进等级设置
+    {   // 第一行：参数名
         OLED_ShowString(0, 0, param_names[hardware_index][param_index], OLED_8X16);
         
         // 第二行：参数值
         OLED_ShowFloatNum(8, 20, param_values[hardware_index][param_index], 5, 5, OLED_8X16);
         
         // 第三行：仅显示步进档位光标
-        if (edit_step) {
+        if (edit_step)
+        {
             OLED_ShowChar(step_cursor_x, 36, '^', OLED_8X16);
             // OLED_ReverseArea(step_cursor_x, 20, 8, 16);
 
@@ -792,12 +847,35 @@ OLED_Clear();//
 OLED_Update();//
 //--------------
 
+    switch (RNN_state)
+    {
+        case RNN_state_stop:
+            APP_track_stop();
+            break;
+
+
+        case RNN_state_track_line:
+            if(Ready_to_RNN)
+            {
+                APP_track_line(500);
+            }
+            break;
+           
+
+        case RNN_state_track_Pose:
+                if (Ready_to_RNN)
+                {
+                    APP_track_Pose(500);
+                }
+                break;
+            
+        default:
+                
+                break;
+    }
 
 
 }
-
-
-
 
 
 int main(void)
