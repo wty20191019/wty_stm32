@@ -433,7 +433,11 @@ void APP_menu_OLED_Display(void)
     static uint8_t save_request = 0;        // 退出编辑后触发一次Flash保存
     static float param_values[MENU_HARDWARE_COUNT][MENU_PARAM_COUNT];// 各硬件各参数独立存储
     static uint8_t menu_inited = 0;
-
+    
+    //===============================
+    // 读取参数用于显示
+    //===============================
+    
     if (menu_inited == 0)
     {   
         
@@ -693,9 +697,10 @@ void APP_menu_OLED_Display(void)
     {
         param_view_start = param_index - MENU_PARAM_VISIBLE_COUNT + 1;
     }
-
+    
+    //===============================
     // 将菜单参数写回实际控制参数
-
+    //===============================
     RNN_state                                           = param_values[0][0];
     
     All_data.PID_differential_speed_track_line.Kp       = param_values[1][0];
@@ -933,9 +938,11 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     TIM2_PWM_Init();
     Motor_Init();
     //PID_System_Init();
-    AllData_FlashSync(ALL_DATA_FLASH_LOAD);
     LightSensor_Init();
-
+    
+    AllData_FlashSync(ALL_DATA_FLASH_LOAD);    //从falsh读取参数
+    
+    
 //    Encoder1_TIM3_Init();           OLED_ShowNum(0, 3, 8, 2, OLED_8X16);OLED_Update();
 //    Encoder2_TIM4_Init();           OLED_ShowNum(0, 3, 9, 2, OLED_8X16);OLED_Update();
 //    MPU6050_Init();                 OLED_ShowNum(0, 3, 3, 2, OLED_8X16);OLED_Update();
