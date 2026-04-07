@@ -93,6 +93,10 @@ typedef struct {
 #define ALL_DATA_FLASH_LOAD  ((uint8_t)0)
 #define ALL_DATA_FLASH_SAVE  ((uint8_t)1)
 
+
+
+
+
 static uint32_t AllData_FlashChecksum(const AllData_Flash_t *p)
 {
     const uint32_t *word = (const uint32_t *)p;
@@ -412,9 +416,9 @@ void APP_menu_OLED_Display(void)
  * 3) 修改步进档位：改 MENU_STEP_COUNT      ，并同步调整 step_options   项数与默认 step_index
  */
 #define MENU_LEVEL_0    0
-#define MENU_LEVEL_1       1
-#define MENU_LEVEL_2         2
-#define MENU_LEVEL_3          3
+#define MENU_LEVEL_1    1
+#define MENU_LEVEL_2    2
+#define MENU_LEVEL_3    3
 
 #define MENU_HARDWARE_COUNT           3
 #define MENU_PARAM_COUNT              5
@@ -971,6 +975,21 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
         
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
