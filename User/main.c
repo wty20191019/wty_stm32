@@ -262,6 +262,12 @@ void Serial_ProcessRxData(void)
                 {
                     char *Name = strtok(NULL, ",");
                     char *Value = strtok(NULL, ",");
+                    if ((Name == NULL) || (Value == NULL))
+                    {
+                        inFrame = 0;
+                        rxIndex = 0;
+                        continue;
+                    }
                     
                     if (strcmp(Name, "1") == 0)
                     {
@@ -436,32 +442,24 @@ void APP_menu_OLED_Display(void)
     static uint8_t param_view_start = 0;    // 参数列表窗口起始索引
     static uint8_t save_request = 0;        // 退出编辑后触发一次Flash保存
     static float param_values[MENU_HARDWARE_COUNT][MENU_PARAM_COUNT];// 各硬件各参数独立存储
-    static uint8_t menu_inited = 0;
     
     //===============================
-    // 读取参数用于显示
+    // 读取实时参数用于显示
+    // 说明：每次刷新都从实际控制参数同步，避免串口改参后菜单显示滞后
     //===============================
-    
-    if (menu_inited == 0)
-    {   
-        
-        param_values[0][0] = RNN_state;
+    param_values[0][0] = RNN_state;
 
+    param_values[1][0] = All_data.PID_differential_speed_track_line.Kp;
+    param_values[1][1] = All_data.PID_differential_speed_track_line.Ki;
+    param_values[1][2] = All_data.PID_differential_speed_track_line.Kd;
+    param_values[1][3] = All_data.PID_differential_speed_track_line.OutMax;
+    param_values[1][4] = All_data.PID_differential_speed_track_line.OutMin;
 
-        param_values[1][0] = All_data.PID_differential_speed_track_line.Kp;
-        param_values[1][1] = All_data.PID_differential_speed_track_line.Ki;
-        param_values[1][2] = All_data.PID_differential_speed_track_line.Kd;
-        param_values[1][3] = All_data.PID_differential_speed_track_line.OutMax;
-        param_values[1][4] = All_data.PID_differential_speed_track_line.OutMin;
-
-        param_values[2][0] = All_data.PID_differential_speed_track_Pose.Kp;
-        param_values[2][1] = All_data.PID_differential_speed_track_Pose.Ki;
-        param_values[2][2] = All_data.PID_differential_speed_track_Pose.Kd;
-        param_values[2][3] = All_data.PID_differential_speed_track_Pose.OutMax;
-        param_values[2][4] = All_data.PID_differential_speed_track_Pose.OutMin;
-
-        menu_inited = 1;
-    }
+    param_values[2][0] = All_data.PID_differential_speed_track_Pose.Kp;
+    param_values[2][1] = All_data.PID_differential_speed_track_Pose.Ki;
+    param_values[2][2] = All_data.PID_differential_speed_track_Pose.Kd;
+    param_values[2][3] = All_data.PID_differential_speed_track_Pose.OutMax;
+    param_values[2][4] = All_data.PID_differential_speed_track_Pose.OutMin;
 
     static uint8_t step_index = 5;          // 当前步进档位索引(默认1.0)
     static uint8_t edit_param = 0;          // 是否编辑参数值
@@ -502,6 +500,7 @@ void APP_menu_OLED_Display(void)
 
     uint8_t key12_event = Key12_state;
     uint8_t key13_event = Key13_state;
+    uint8_t local_param_changed = 0;
     Key12_state = 0;
     Key13_state = 0;
     
@@ -531,6 +530,7 @@ void APP_menu_OLED_Display(void)
                 if (edit_param)
                 {
                     param_values[hardware_index][param_index] -= step_options[step_index];
+                    local_param_changed = 1;
                     save_request = 1;
                 }
                 //Ready_to_RNN = 0 ;
@@ -619,6 +619,7 @@ void APP_menu_OLED_Display(void)
                 if (edit_param)
                 {
                     param_values[hardware_index][param_index] += step_options[step_index];
+                    local_param_changed = 1;
                     save_request = 1;
                 }
                 // Ready_to_RNN = 0 ;
@@ -703,21 +704,24 @@ void APP_menu_OLED_Display(void)
     }
     
     //===============================
-    // 将菜单参数写回实际控制参数
+    // 仅在菜单按键实际改参时写回控制参数
     //===============================
-    RNN_state                                           = param_values[0][0];
-    
-    All_data.PID_differential_speed_track_line.Kp       = param_values[1][0];
-    All_data.PID_differential_speed_track_line.Ki       = param_values[1][1];
-    All_data.PID_differential_speed_track_line.Kd       = param_values[1][2];
-    All_data.PID_differential_speed_track_line.OutMax   = param_values[1][3];
-    All_data.PID_differential_speed_track_line.OutMin   = param_values[1][4];
+    if (local_param_changed)
+    {
+        RNN_state                                           = param_values[0][0];
+        
+        All_data.PID_differential_speed_track_line.Kp       = param_values[1][0];
+        All_data.PID_differential_speed_track_line.Ki       = param_values[1][1];
+        All_data.PID_differential_speed_track_line.Kd       = param_values[1][2];
+        All_data.PID_differential_speed_track_line.OutMax   = param_values[1][3];
+        All_data.PID_differential_speed_track_line.OutMin   = param_values[1][4];
 
-    All_data.PID_differential_speed_track_Pose.Kp       = param_values[2][0];
-    All_data.PID_differential_speed_track_Pose.Ki       = param_values[2][1];
-    All_data.PID_differential_speed_track_Pose.Kd       = param_values[2][2];
-    All_data.PID_differential_speed_track_Pose.OutMax   = param_values[2][3];
-    All_data.PID_differential_speed_track_Pose.OutMin   = param_values[2][4];
+        All_data.PID_differential_speed_track_Pose.Kp       = param_values[2][0];
+        All_data.PID_differential_speed_track_Pose.Ki       = param_values[2][1];
+        All_data.PID_differential_speed_track_Pose.Kd       = param_values[2][2];
+        All_data.PID_differential_speed_track_Pose.OutMax   = param_values[2][3];
+        All_data.PID_differential_speed_track_Pose.OutMin   = param_values[2][4];
+    }
     
 
     if (save_request)
