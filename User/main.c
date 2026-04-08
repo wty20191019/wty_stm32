@@ -493,6 +493,8 @@ void APP_menu_OLED_Display(void)
     static uint8_t hardware_view_start = 0; // 硬件列表窗口起始索引
     static uint8_t param_view_start = 0;    // 参数列表窗口起始索引
     static uint8_t save_request = 0;        // 退出编辑后触发一次Flash保存
+    static uint8_t mpu_view_entered = 0;    // MPU页面进入标记，用于记录初始方位
+    static float mpu_yaw_ref = 0.0f;        // MPU页面初始方位角
     static float param_values[MENU_HARDWARE_COUNT][MENU_PARAM_COUNT];// 各硬件各参数独立存储
     
     //===============================
@@ -725,6 +727,7 @@ void APP_menu_OLED_Display(void)
             else if (menu_level == MENU_LEVEL_MPU)
             { // MPU显示页：返回0级菜单
                 menu_level = MENU_LEVEL_0;
+                mpu_view_entered = 0;
             }
             break;
             
@@ -925,12 +928,22 @@ void APP_menu_OLED_Display(void)
     {
         int16_t bubble_x;
         int16_t bubble_y;
+        int16_t arrow_x;
+        int16_t arrow_y;
         float dx;
         float dy;
         float dist;
+        float yaw_delta;
+        float yaw_rad;
         const int16_t center_x = 96;
         const int16_t center_y = 38;
         const int16_t radius = 14;
+
+        if (!mpu_view_entered)
+        {
+            mpu_yaw_ref = mpu6050_data.yaw;
+            mpu_view_entered = 1;
+        }
 
         OLED_ShowString(0, 0, "MPU6050 VIEW", OLED_6X8);
         OLED_ShowString(0, 10, "P:", OLED_6X8);
@@ -939,11 +952,20 @@ void APP_menu_OLED_Display(void)
         OLED_ShowFloatNum(12, 20, mpu6050_data.roll, 3, 2, OLED_6X8);
         OLED_ShowString(0, 30, "Y:", OLED_6X8);
         OLED_ShowFloatNum(12, 30, mpu6050_data.yaw, 3, 2, OLED_6X8);
+        OLED_ShowString(0, 40, "INIT", OLED_6X8);
+        OLED_ShowFloatNum(24, 40, mpu_yaw_ref, 3, 1, OLED_6X8);
         OLED_ShowString(0, 54, "K13:Back", OLED_6X8);
 
         OLED_DrawCircle(center_x, center_y, (uint8_t)radius, OLED_UNFILLED);
         OLED_DrawLine(center_x - radius, center_y, center_x + radius, center_y);
         OLED_DrawLine(center_x, center_y - radius, center_x, center_y + radius);
+
+        yaw_delta = mpu6050_data.yaw - mpu_yaw_ref;
+        yaw_rad = yaw_delta * 0.0174532925f;
+        arrow_x = center_x + (int16_t)((radius - 1) * sinf(yaw_rad));
+        arrow_y = center_y - (int16_t)((radius - 1) * cosf(yaw_rad));
+        OLED_DrawLine(center_x, center_y, arrow_x, arrow_y);
+        OLED_DrawCircle(arrow_x, arrow_y, 1, OLED_FILLED);
 
         bubble_x = center_x + (int16_t)(mpu6050_data.roll * 0.35f);
         bubble_y = center_y - (int16_t)(mpu6050_data.pitch * 0.35f);
