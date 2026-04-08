@@ -86,10 +86,9 @@ uint8_t OLED_DisplayBuf[8][128];
 
 
 
-
+//=============================================================================
 /*通信协议*********************/
-
-
+//=============================================================================
 
 /**
   * 函    数：OLED写命令
@@ -99,7 +98,7 @@ uint8_t OLED_DisplayBuf[8][128];
 void OLED_WriteCommand(uint8_t Command)
 {
 
-I2C_WriteByte(I2C1,OLED_ADDRESS,0x00,Command);
+I2C_WriteByte(I2C2,OLED_ADDRESS,0x00,Command);
 }
 
 
@@ -113,15 +112,15 @@ I2C_WriteByte(I2C1,OLED_ADDRESS,0x00,Command);
 void OLED_WriteData(uint8_t *Data, uint8_t Count)
 {
 
-I2C_WriteMulti(I2C1,OLED_ADDRESS,0x40,Data,Count);
+I2C_WriteMulti(I2C2,OLED_ADDRESS,0x40,Data,Count);
 
 }
 
-/*********************通信协议*/
 
 
+//=============================================================================
 /*硬件配置*********************/
-
+//=============================================================================
 /**
   * 函    数：OLED初始化
   * 参    数：无
