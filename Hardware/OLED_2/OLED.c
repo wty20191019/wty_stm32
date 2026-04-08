@@ -129,7 +129,7 @@ I2C_WriteMulti(I2C2,OLED_ADDRESS,0x40,Data,Count);
   */
 void OLED_Init(void)
 {
-    //I2C2_Init();                //先调用底层的端口初始化
+
     
     /*写入一系列的命令，对OLED进行初始化配置*/
     OLED_WriteCommand(0xAE);    //设置显示开启/关闭，0xAE关闭，0xAF开启

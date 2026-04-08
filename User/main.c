@@ -386,23 +386,13 @@ void MPU6050_PoseTask(void)
     {
         if (!dmp_read_error_reported)
         {
-            Serial_Printf("MPU6050 DMP read failed\r\n");
             dmp_read_error_reported = 1;
         }
         return;
     }
 
     dmp_read_error_reported = 0;
-                            
-//Serial_Printf("[plot,%f,%f,%f]",recv_pose_mpu6050.Pitch,recv_pose_mpu6050.Roll,recv_pose_mpu6050.Yaw ); 
-
-    
-
-
 }
-
-
-
 
 //===================================================================================================
 // PC13 LED任务
@@ -1049,13 +1039,13 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     PC13_LED_Init();
     Key_Init();
     
-    I2C_QuickInit(I2C1,400000);
+    I2C_QuickInit(I2C2,400000);
     OLED_Init();
     MPU6050_Init();
-//    MPU6050_DMP_Init();
+    MPU6050_DMP_Init();
     
     Serial_Init();
-    Serial2_Init();
+//    Serial2_Init();
 //    Serial3_Init();
     
 //    JY60_Init();
@@ -1082,7 +1072,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     SCH_AddTask(APP                     ,20     ,9      );
     SCH_AddTask(Test_PC13_LED           ,20     ,10     ); 
     SCH_AddTask(Read_Key                ,1      ,7      );
-    SCH_AddTask(MPU6050_PoseTask        ,1      ,7      );
+    SCH_AddTask(MPU6050_PoseTask        ,5      ,7      );
 
 //===================================================================================================
 
