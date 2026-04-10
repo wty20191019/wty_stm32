@@ -78,8 +78,8 @@ int16_t recv_Yaw;
 int16_t recv_Pitch; 
 
 
-static JY60_AccData_t*   jy60_acc_data = NULL;
-static JY60_GyroData_t*  jy60_gyro_data = NULL;
+// static JY60_AccData_t*   jy60_acc_data = NULL;
+// static JY60_GyroData_t*  jy60_gyro_data = NULL;
 static JY60_AngleData_t* jy60_angle_data = NULL;
 
 
@@ -191,8 +191,8 @@ void jy60_PoseTask(void)
         
         JY60_ParseData();
 
-        jy60_acc_data = JY60_GetAccData();
-        jy60_gyro_data = JY60_GetGyroData();
+        // jy60_acc_data = JY60_GetAccData();
+        // jy60_gyro_data = JY60_GetGyroData();
         jy60_angle_data = JY60_GetAngleData();
 
         //Serial_Printf("[plot,%.1f]\r\n",JY60_angle->yaw);
@@ -476,7 +476,7 @@ void APP_menu_OLED_Display(void)
 
 
     // 静态变量存储菜单状态
-    static uint8_t menu_level = MENU_LEVEL_0;    // 当前菜单级别
+    static uint8_t menu_level = MENU_LEVEL_MPU;    // 当前菜单级别
     static uint8_t hardware_index = 0;      // 当前选择的硬件索引
     static uint8_t param_index = 0;         // 当前选择的参数索引
     static uint8_t hardware_view_start = 0; // 硬件列表窗口起始索引
@@ -915,24 +915,48 @@ void APP_menu_OLED_Display(void)
     }
     else if (menu_level == MENU_LEVEL_MPU)
     {
+        float pitch = 0.0f;
+        float roll = 0.0f;
+        float yaw = 0.0f;
+        int16_t bubble_x;
+        int16_t bubble_y;
+
+        if (jy60_angle_data != NULL)
+        {
+            pitch = jy60_angle_data->pitch;
+            roll = jy60_angle_data->roll;
+            yaw = jy60_angle_data->yaw;
+        }
+
         if (!jy60_view_entered)
         {
-            if (jy60_angle_data != NULL)
-            {
-                jy60_yaw_ref = jy60_angle_data->yaw;
-            }
+            jy60_yaw_ref = yaw;
             jy60_view_entered = 1;
         }
 
-        OLED_ShowString(0, 0, "JY60 VIEW", OLED_6X8);
+        OLED_ShowString(48, 0, "JY60", OLED_6X8);
         OLED_ShowString(0, 10, "P:", OLED_6X8);
-        OLED_ShowFloatNum(12, 10, (jy60_angle_data != NULL) ? jy60_angle_data->pitch : 0.0f, 3, 2, OLED_6X8);
+        OLED_ShowFloatNum(12, 10, pitch, 2, 2, OLED_6X8);
         OLED_ShowString(0, 20, "R:", OLED_6X8);
-        OLED_ShowFloatNum(12, 20, (jy60_angle_data != NULL) ? jy60_angle_data->roll : 0.0f, 3, 2, OLED_6X8);
+        OLED_ShowFloatNum(12, 20, roll, 2, 2, OLED_6X8);
         OLED_ShowString(0, 30, "Y:", OLED_6X8);
-        OLED_ShowFloatNum(12, 30, (jy60_angle_data != NULL) ? jy60_angle_data->yaw : 0.0f, 3, 2, OLED_6X8);
-        OLED_ShowString(0, 40, "INIT", OLED_6X8);
+        OLED_ShowFloatNum(12, 30, yaw, 2, 2, OLED_6X8);
+        OLED_ShowString(0, 40, "IN_Y:", OLED_6X8);
         OLED_ShowFloatNum(24, 40, jy60_yaw_ref, 3, 1, OLED_6X8);
+
+        OLED_DrawCircle(98, 31, 14, OLED_UNFILLED);
+        OLED_DrawLine(84, 31, 112, 31);
+        OLED_DrawLine(98, 17, 98, 45);
+
+        bubble_x = 98 + (int16_t)(roll * 0.5f);
+        bubble_y = 31 - (int16_t)(pitch * 0.5f);
+
+        if (bubble_x < 86) bubble_x = 86;
+        if (bubble_x > 110) bubble_x = 110;
+        if (bubble_y < 19) bubble_y = 19;
+        if (bubble_y > 43) bubble_y = 43;
+
+        OLED_DrawCircle((uint8_t)bubble_x, (uint8_t)bubble_y, 2, OLED_FILLED);
     }
 }
     
