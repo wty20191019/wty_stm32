@@ -16,14 +16,14 @@
 
 #include "hardware_I2C.h"
     #include "OLED.h"                       //Base    hardware_I2C2.h  B6  B7
-    #include "mpu6050.h"                    //Base    hardware_I2C2.h  B10 B11
-    #include "inv_mpu.h" 
+//    #include "mpu6050.h"                    //Base    hardware_I2C2.h  B10 B11
+//    #include "inv_mpu.h" 
 
 #include "Serial.h"                     //Base    hardware_Serial1   USART   TTL     A9  A10
 #include "Serial_2.h"                   //Base    hardware_Serial2   USART   TTL     A2  A3
-//#include "Serial_3.h"                   //Base    hardware_Serial3   USART   TTL     B10 B11
+#include "Serial_3.h"                   //Base    hardware_Serial3   USART   TTL     B10 B11
 
-//#include "jy60.h"                       //Base    Serial_3.h
+#include "jy60.h"                       //Base    Serial_3.h
 
 #include "PWM.h"                        //Base    TIM2_CH1(PA0)_CH2(PA1)
 #include "Motor.h"                      //Base    PWM.h  TIM2_    H1(PA0)PB8 PB9   CH2(PA1PA14 PB15
@@ -73,26 +73,16 @@ int16_t LV ;
 int16_t RH ;
 int16_t RV ;
 
-//JY60_AngleData_t* JY60_angle ;
 
 int16_t recv_Yaw;
 int16_t recv_Pitch; 
 
 
+static JY60_AccData_t*   jy60_acc_data = NULL;
+static JY60_GyroData_t*  jy60_gyro_data = NULL;
+static JY60_AngleData_t* jy60_angle_data = NULL;
 
-typedef struct {
-short ax;
-short ay;
-short az;
-short gx;
-short gy;
-short gz;
-float pitch;
-float roll;
-float yaw;
-} mpu6050_data_t;
 
-mpu6050_data_t mpu6050_data;
 
 typedef struct {
     PID_t PID_differential_speed_track_line;
@@ -190,23 +180,25 @@ void PID_System_Init(void)
 
 
 
-////===================================================================================================
-//// 串口3接收jy60 任务            (50ms)
-////===================================================================================================
-//void jy60_PoseTask(void)
-//{
-//    
-//    if(JY60_DataReady()) 
-//    {
-//        
-//        JY60_ParseData();
-//        
-//        JY60_angle = JY60_GetAngleData();
-//        
-//        //Serial_Printf("[plot,%.1f]\r\n",JY60_angle->yaw);
-//    }
-//    
-//}
+//===================================================================================================
+// 串口3接收jy60 任务            (50ms)
+//===================================================================================================
+void jy60_PoseTask(void)
+{
+    
+    if(JY60_DataReady()) 
+    {
+        
+        JY60_ParseData();
+
+        jy60_acc_data = JY60_GetAccData();
+        jy60_gyro_data = JY60_GetGyroData();
+        jy60_angle_data = JY60_GetAngleData();
+
+        //Serial_Printf("[plot,%.1f]\r\n",JY60_angle->yaw);
+    }
+    
+}
 
 //===================================================================================================
 // 串口1接收处理任务
@@ -352,47 +344,42 @@ void Serial_ProcessRxData(void)
                 rxIndex = 0;
             }
         }
-        // 如果正在接收帧且不是帧结束标记，则存储数据
-        else if (inFrame && rxIndex < (sizeof(rxBuffer) - 1))
-        {
-            rxBuffer[rxIndex++] = ucRxData;
-        }
     }
 }
 
-//===================================================================================================
-// MPU6050任务            (50ms)
-//===================================================================================================
-void MPU6050_PoseTask(void)
-{
-    static uint8_t dmp_read_error_reported = 0;
-    
-    MPU_Get_Accelerometer(  
-                            &mpu6050_data.ax,
-                            &mpu6050_data.ay,
-                            &mpu6050_data.az
-                                        );
-                                        
-    
-    MPU_Get_Gyroscope(      &mpu6050_data.gx,
-                            &mpu6050_data.gy,
-                            &mpu6050_data.gz
-                                        );
-                                        
-                                        
-    if (MPU6050_DMP_Get_Data(   &mpu6050_data.pitch,
-                                &mpu6050_data.roll,
-                                &mpu6050_data.yaw) != 0)
-    {
-        if (!dmp_read_error_reported)
-        {
-            dmp_read_error_reported = 1;
-        }
-        return;
-    }
+////===================================================================================================
+//// MPU6050任务            (50ms)
+////===================================================================================================
+//void MPU6050_PoseTask(void)
+//{
+//    static uint8_t dmp_read_error_reported = 0;
+//    
+//    MPU_Get_Accelerometer(  
+//                            &mpu6050_data.ax,
+//                            &mpu6050_data.ay,
+//                            &mpu6050_data.az
+//                                        );
+//                                        
+//    
+//    MPU_Get_Gyroscope(      &mpu6050_data.gx,
+//                            &mpu6050_data.gy,
+//                            &mpu6050_data.gz
+//                                        );
+//                                        
+//                                        
+//    if (MPU6050_DMP_Get_Data(   &mpu6050_data.pitch,
+//                                &mpu6050_data.roll,
+//                                &mpu6050_data.yaw) != 0)
+//    {
+//        if (!dmp_read_error_reported)
+//        {
+//            dmp_read_error_reported = 1;
+//        }
+//        return;
+//    }
 
-    dmp_read_error_reported = 0;
-}
+//    dmp_read_error_reported = 0;
+//}
 
 //===================================================================================================
 // PC13 LED任务
@@ -411,7 +398,6 @@ void Read_Key(void)
 {
     ReadInputDataBit_GPIOB_Pin_13();
     ReadInputDataBit_GPIOB_Pin_12();
-
 }
 
 
@@ -441,7 +427,10 @@ void APP_track_Pose(int16_t speed)
 {
     if(speed>0)
     {
-//        All_data.PID_differential_speed_track_Pose.Actual = JY60_angle->yaw;
+        if (jy60_angle_data != NULL)
+        {
+            All_data.PID_differential_speed_track_Pose.Actual = jy60_angle_data->yaw;
+        }
         PID_Update(&All_data.PID_differential_speed_track_Pose);
         
         Motor_Set_TIM2_ch1_PWMA(speed + All_data.PID_differential_speed_track_Pose.Out);
@@ -493,8 +482,8 @@ void APP_menu_OLED_Display(void)
     static uint8_t hardware_view_start = 0; // 硬件列表窗口起始索引
     static uint8_t param_view_start = 0;    // 参数列表窗口起始索引
     static uint8_t save_request = 0;        // 退出编辑后触发一次Flash保存
-    static uint8_t mpu_view_entered = 0;    // MPU页面进入标记，用于记录初始方位
-    static float mpu_yaw_ref = 0.0f;        // MPU页面初始方位角
+    static uint8_t jy60_view_entered = 0;   // JY60页面进入标记，用于记录初始方位
+    static float jy60_yaw_ref = 0.0f;       // JY60页面初始方位角
     static float param_values[MENU_HARDWARE_COUNT][MENU_PARAM_COUNT];// 各硬件各参数独立存储
     
     //===============================
@@ -541,7 +530,7 @@ void APP_menu_OLED_Display(void)
             "RUN_state",
             "track_line",
             "track_Pose",
-            "mpu_view"
+            "jy60_view"
             
         };
     
@@ -725,9 +714,9 @@ void APP_menu_OLED_Display(void)
                 // Ready_to_RNN = 0 ;
             }
             else if (menu_level == MENU_LEVEL_MPU)
-            { // MPU显示页：返回0级菜单
+            { // JY60显示页：返回0级菜单
                 menu_level = MENU_LEVEL_0;
-                mpu_view_entered = 0;
+                jy60_view_entered = 0;
             }
             break;
             
@@ -926,62 +915,24 @@ void APP_menu_OLED_Display(void)
     }
     else if (menu_level == MENU_LEVEL_MPU)
     {
-        int16_t bubble_x;
-        int16_t bubble_y;
-        int16_t arrow_x;
-        int16_t arrow_y;
-        float dx;
-        float dy;
-        float dist;
-        float yaw_delta;
-        float yaw_rad;
-        const int16_t center_x = 96;
-        const int16_t center_y = 38;
-        const int16_t radius = 14;
-
-        if (!mpu_view_entered)
+        if (!jy60_view_entered)
         {
-            mpu_yaw_ref = mpu6050_data.yaw;
-            mpu_view_entered = 1;
+            if (jy60_angle_data != NULL)
+            {
+                jy60_yaw_ref = jy60_angle_data->yaw;
+            }
+            jy60_view_entered = 1;
         }
 
-        OLED_ShowString(0, 0, "MPU6050 VIEW", OLED_6X8);
+        OLED_ShowString(0, 0, "JY60 VIEW", OLED_6X8);
         OLED_ShowString(0, 10, "P:", OLED_6X8);
-        OLED_ShowFloatNum(12, 10, mpu6050_data.pitch, 3, 2, OLED_6X8);
+        OLED_ShowFloatNum(12, 10, (jy60_angle_data != NULL) ? jy60_angle_data->pitch : 0.0f, 3, 2, OLED_6X8);
         OLED_ShowString(0, 20, "R:", OLED_6X8);
-        OLED_ShowFloatNum(12, 20, mpu6050_data.roll, 3, 2, OLED_6X8);
+        OLED_ShowFloatNum(12, 20, (jy60_angle_data != NULL) ? jy60_angle_data->roll : 0.0f, 3, 2, OLED_6X8);
         OLED_ShowString(0, 30, "Y:", OLED_6X8);
-        OLED_ShowFloatNum(12, 30, mpu6050_data.yaw, 3, 2, OLED_6X8);
+        OLED_ShowFloatNum(12, 30, (jy60_angle_data != NULL) ? jy60_angle_data->yaw : 0.0f, 3, 2, OLED_6X8);
         OLED_ShowString(0, 40, "INIT", OLED_6X8);
-        OLED_ShowFloatNum(24, 40, mpu_yaw_ref, 3, 1, OLED_6X8);
-        OLED_ShowString(0, 54, "K13:Back", OLED_6X8);
-
-        OLED_DrawCircle(center_x, center_y, (uint8_t)radius, OLED_UNFILLED);
-        OLED_DrawLine(center_x - radius, center_y, center_x + radius, center_y);
-        OLED_DrawLine(center_x, center_y - radius, center_x, center_y + radius);
-
-        yaw_delta = mpu6050_data.yaw - mpu_yaw_ref;
-        yaw_rad = yaw_delta * 0.0174532925f;
-        arrow_x = center_x + (int16_t)((radius - 1) * sinf(yaw_rad));
-        arrow_y = center_y - (int16_t)((radius - 1) * cosf(yaw_rad));
-        OLED_DrawLine(center_x, center_y, arrow_x, arrow_y);
-        OLED_DrawCircle(arrow_x, arrow_y, 1, OLED_FILLED);
-
-        bubble_x = center_x + (int16_t)(mpu6050_data.roll * 0.35f);
-        bubble_y = center_y - (int16_t)(mpu6050_data.pitch * 0.35f);
-
-        dx = (float)(bubble_x - center_x);
-        dy = (float)(bubble_y - center_y);
-        dist = sqrtf(dx * dx + dy * dy);
-
-        if (dist > (float)(radius - 2))
-        {
-            float scale = (float)(radius - 2) / dist;
-            bubble_x = center_x + (int16_t)(dx * scale);
-            bubble_y = center_y + (int16_t)(dy * scale);
-        }
-
-        OLED_DrawCircle(bubble_x, bubble_y, 2, OLED_FILLED);
+        OLED_ShowFloatNum(24, 40, jy60_yaw_ref, 3, 1, OLED_6X8);
     }
 }
     
@@ -1005,7 +956,7 @@ OLED_Clear();//
 //-------------
     APP_menu_OLED_Display();
     APP_OLED_Display();
-    OLED_ShowFloatNum(0,0, mpu6050_data.pitch, 2, 2, OLED_6X8);
+    OLED_ShowFloatNum(0,0, jy60_angle_data->pitch, 2, 2, OLED_6X8);
 //--------------
 OLED_Update();//
 //--------------
@@ -1061,16 +1012,16 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     PC13_LED_Init();
     Key_Init();
     
-    I2C_QuickInit(I2C2,400000);
+    I2C_QuickInit(I2C1,400000);
     OLED_Init();
-    MPU6050_Init();
-    MPU6050_DMP_Init();
+//    MPU6050_Init();
+//    MPU6050_DMP_Init();
     
     Serial_Init();
 //    Serial2_Init();
-//    Serial3_Init();
+    Serial3_Init();
     
-//    JY60_Init();
+    JY60_Init();
     
     TIM2_PWM_Init();
     Motor_Init();
@@ -1094,7 +1045,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     SCH_AddTask(APP                     ,20     ,9      );
     SCH_AddTask(Test_PC13_LED           ,20     ,10     ); 
     SCH_AddTask(Read_Key                ,1      ,7      );
-    SCH_AddTask(MPU6050_PoseTask        ,5      ,7      );
+    SCH_AddTask(jy60_PoseTask        ,5      ,7      );
 
 //===================================================================================================
 

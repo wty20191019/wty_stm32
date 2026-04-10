@@ -779,6 +779,21 @@
           </Files>
         </Group>
         <Group>
+          <GroupName>Hardware\hardware_JY60</GroupName>
+          <Files>
+            <File>
+              <FileName>jy60.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Hardware\hardware_JY60\jy60.c</FilePath>
+            </File>
+            <File>
+              <FileName>jy60.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardware\hardware_JY60\jy60.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
           <GroupName>Hardware\hardware_I2C</GroupName>
           <Files>
             <File>
@@ -845,61 +860,6 @@
               <FileName>LightSensor.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\Hardware\LightSensor\LightSensor.h</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>Hardware\MPU6050</GroupName>
-          <Files>
-            <File>
-              <FileName>dmpKey.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\MPU6050\dmpKey.h</FilePath>
-            </File>
-            <File>
-              <FileName>dmpmap.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\MPU6050\dmpmap.h</FilePath>
-            </File>
-            <File>
-              <FileName>inv_mpu.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Hardware\MPU6050\inv_mpu.c</FilePath>
-            </File>
-            <File>
-              <FileName>inv_mpu.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\MPU6050\inv_mpu.h</FilePath>
-            </File>
-            <File>
-              <FileName>inv_mpu_dmp_motion_driver.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Hardware\MPU6050\inv_mpu_dmp_motion_driver.c</FilePath>
-            </File>
-            <File>
-              <FileName>inv_mpu_dmp_motion_driver.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\MPU6050\inv_mpu_dmp_motion_driver.h</FilePath>
-            </File>
-            <File>
-              <FileName>mpu6050.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Hardware\MPU6050\mpu6050.c</FilePath>
-            </File>
-            <File>
-              <FileName>mpu6050.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\MPU6050\mpu6050.h</FilePath>
-            </File>
-            <File>
-              <FileName>MPU6050_I2C.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Hardware\MPU6050\MPU6050_I2C.c</FilePath>
-            </File>
-            <File>
-              <FileName>MPU6050_I2C.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Hardware\MPU6050\MPU6050_I2C.h</FilePath>
             </File>
           </Files>
         </Group>
