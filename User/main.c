@@ -78,7 +78,7 @@ int16_t recv_Yaw;
 int16_t recv_Pitch; 
 
 
-// static JY60_AccData_t*   jy60_acc_data = NULL;
+static JY60_AccData_t*   jy60_acc_data = NULL;
 // static JY60_GyroData_t*  jy60_gyro_data = NULL;
 static JY60_AngleData_t* jy60_angle_data = NULL;
 
@@ -191,7 +191,7 @@ void jy60_PoseTask(void)
         
         JY60_ParseData();
 
-        // jy60_acc_data = JY60_GetAccData();
+        jy60_acc_data = JY60_GetAccData();
         // jy60_gyro_data = JY60_GetGyroData();
         jy60_angle_data = JY60_GetAngleData();
 
@@ -466,8 +466,9 @@ void APP_menu_OLED_Display(void)
 #define MENU_LEVEL_2    2
 #define MENU_LEVEL_3    3
 #define MENU_LEVEL_MPU  4
+#define MENU_LEVEL_MPU_2 5
 
-#define MENU_HARDWARE_COUNT           4
+#define MENU_HARDWARE_COUNT           5
 #define MENU_PARAM_COUNT              5
 #define MENU_STEP_COUNT               10
 #define MENU_NAME_LEN                 16
@@ -476,7 +477,7 @@ void APP_menu_OLED_Display(void)
 
 
     // 静态变量存储菜单状态
-    static uint8_t menu_level = MENU_LEVEL_MPU;    // 当前菜单级别
+    static uint8_t menu_level = MENU_LEVEL_MPU_2;    // 当前菜单级别
     static uint8_t hardware_index = 0;      // 当前选择的硬件索引
     static uint8_t param_index = 0;         // 当前选择的参数索引
     static uint8_t hardware_view_start = 0; // 硬件列表窗口起始索引
@@ -530,7 +531,8 @@ void APP_menu_OLED_Display(void)
             "RUN_state",
             "track_line",
             "track_Pose",
-            "jy60_view"
+            "jy60_view",
+            "jy60_acc"
             
         };
     
@@ -599,6 +601,10 @@ void APP_menu_OLED_Display(void)
                 if (hardware_index == 3)
                 {
                     menu_level = MENU_LEVEL_MPU;
+                }
+                else if (hardware_index == 4)
+                {
+                    menu_level = MENU_LEVEL_MPU_2;
                 }
                 else
                 {
@@ -717,6 +723,10 @@ void APP_menu_OLED_Display(void)
             { // JY60显示页：返回0级菜单
                 menu_level = MENU_LEVEL_0;
                 jy60_view_entered = 0;
+            }
+            else if (menu_level == MENU_LEVEL_MPU_2)
+            { // JY60加速度页：返回0级菜单
+                menu_level = MENU_LEVEL_0;
             }
             break;
             
@@ -918,8 +928,11 @@ void APP_menu_OLED_Display(void)
         float pitch = 0.0f;
         float roll = 0.0f;
         float yaw = 0.0f;
+        float yaw_ref_rad;
         int16_t bubble_x;
         int16_t bubble_y;
+        int16_t yaw_ref_x;
+        int16_t yaw_ref_y;
 
         if (jy60_angle_data != NULL)
         {
@@ -948,6 +961,11 @@ void APP_menu_OLED_Display(void)
         OLED_DrawLine(84, 31, 112, 31);
         OLED_DrawLine(98, 17, 98, 45);
 
+        yaw_ref_rad = (yaw - jy60_yaw_ref) * 0.0174532925f;
+        yaw_ref_x = 98 + (int16_t)(sinf(yaw_ref_rad) * 11.0f);
+        yaw_ref_y = 31 - (int16_t)(cosf(yaw_ref_rad) * 11.0f);
+        OLED_DrawLine(98, 31, yaw_ref_x, yaw_ref_y);
+
         bubble_x = 98 + (int16_t)(roll * 0.5f);
         bubble_y = 31 - (int16_t)(pitch * 0.5f);
 
@@ -957,6 +975,90 @@ void APP_menu_OLED_Display(void)
         if (bubble_y > 43) bubble_y = 43;
 
         OLED_DrawCircle((uint8_t)bubble_x, (uint8_t)bubble_y, 2, OLED_FILLED);
+    }
+    else if (menu_level == MENU_LEVEL_MPU_2)
+    {
+        float ax = 0.0f;
+        float ay = 0.0f;
+        float az = 0.0f;
+        float z_norm;
+        int16_t vec_x;
+        int16_t vec_y;
+        int16_t plot_y;
+        int16_t prev_x;
+        int16_t prev_y;
+        uint8_t i;
+        static float z_history[48];
+        static uint8_t z_history_ready = 0;
+        const int16_t xy_cx = 16;
+        const int16_t xy_cy = 30;
+        const int16_t xy_r = 12;
+        const int16_t plot_x = 34;
+        const int16_t plot_y_top = 10;
+        const int16_t plot_w = 92;
+        const int16_t plot_h = 44;
+        const int16_t plot_y_mid = plot_y_top + plot_h / 2;
+
+        if (jy60_acc_data != NULL)
+        {
+            ax = jy60_acc_data->ax;
+            ay = jy60_acc_data->ay;
+            az = jy60_acc_data->az;
+        }
+
+        if (!z_history_ready)
+        {
+            for (i = 0; i < 48; i++)
+            {
+                z_history[i] = az;
+            }
+            z_history_ready = 1;
+        }
+
+        for (i = 0; i < 47; i++)
+        {
+            z_history[i] = z_history[i + 1];
+        }
+        z_history[47] = az;
+
+        OLED_ShowString(30, 0, "ACC XY/Z", OLED_6X8);
+
+        OLED_DrawCircle(xy_cx, xy_cy, (uint8_t)xy_r, OLED_UNFILLED);
+        OLED_DrawLine(xy_cx - xy_r, xy_cy, xy_cx + xy_r, xy_cy);
+        OLED_DrawLine(xy_cx, xy_cy - xy_r, xy_cx, xy_cy + xy_r);
+
+        vec_x = xy_cx + (int16_t)(ay * 4.0f);
+        vec_y = xy_cy - (int16_t)(ax * 4.0f);
+        if (vec_x < (xy_cx - xy_r + 1)) vec_x = xy_cx - xy_r + 1;
+        if (vec_x > (xy_cx + xy_r - 1)) vec_x = xy_cx + xy_r - 1;
+        if (vec_y < (xy_cy - xy_r + 1)) vec_y = xy_cy - xy_r + 1;
+        if (vec_y > (xy_cy + xy_r - 1)) vec_y = xy_cy + xy_r - 1;
+
+        OLED_DrawLine(xy_cx, xy_cy, vec_x, vec_y);
+        OLED_DrawCircle((uint8_t)vec_x, (uint8_t)vec_y, 2, OLED_FILLED);
+
+        OLED_DrawRectangle(plot_x, plot_y_top, (uint8_t)plot_w, (uint8_t)plot_h, OLED_UNFILLED);
+        OLED_DrawLine(plot_x + 1, plot_y_mid, plot_x + plot_w - 2, plot_y_mid);
+
+        prev_x = plot_x + 1;
+        z_norm = (z_history[0] - 9.8f) / 20.0f;
+        if (z_norm > 1.0f) z_norm = 1.0f;
+        if (z_norm < -1.0f) z_norm = -1.0f;
+        prev_y = plot_y_mid - (int16_t)(z_norm * ((plot_h - 4) / 2.0f));
+
+        for (i = 1; i < 48; i++)
+        {
+            int16_t cur_x = plot_x + 1 + (int16_t)((i * (plot_w - 3)) / 47);
+            z_norm = (z_history[i] - 9.8f) / 20.0f;
+            if (z_norm > 1.0f) z_norm = 1.0f;
+            if (z_norm < -1.0f) z_norm = -1.0f;
+            plot_y = plot_y_mid - (int16_t)(z_norm * ((plot_h - 4) / 2.0f));
+            OLED_DrawLine(prev_x, prev_y, cur_x, plot_y);
+            prev_x = cur_x;
+            prev_y = plot_y;
+        }
+
+        OLED_ShowFloatNum(0, 48, az, 1, 2, OLED_6X8);
     }
 }
     
@@ -1069,7 +1171,7 @@ NVIC_PriorityGroupConfig(NVIC_PriorityGroup_4);
     SCH_AddTask(APP                     ,20     ,9      );
     SCH_AddTask(Test_PC13_LED           ,20     ,10     ); 
     SCH_AddTask(Read_Key                ,1      ,7      );
-    SCH_AddTask(jy60_PoseTask        ,5      ,7      );
+    SCH_AddTask(jy60_PoseTask           ,5      ,7      );
 
 //===================================================================================================
 
