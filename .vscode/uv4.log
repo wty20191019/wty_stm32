@@ -1,3 +1,7 @@
-Load "g:\\stm32_study\\stm32_project\\wty_stm32\\Objects\\Project.axf" 
-Erase Done.Programming Done.Verify OK.Application running ...
-Flash Load finished at 11:53:44
+*** Using Compiler 'V5.06 update 5 (build 528)', folder: 'G:\stm32_study\Keil_v5\ARM\ARMCC\Bin'
+Build target 'Target 1'
+compiling main.c...
+linking...
+Program Size: Code=34044 RO-data=3296 RW-data=616 ZI-data=5384  
+".\Objects\Project.axf" - 0 Error(s), 0 Warning(s).
+Build Time Elapsed:  00:00:01

@@ -477,7 +477,7 @@ void APP_menu_OLED_Display(void)
 
 
     // 静态变量存储菜单状态
-    static uint8_t menu_level = MENU_LEVEL_MPU_2;    // 当前菜单级别
+    static uint8_t menu_level = MENU_LEVEL_MPU;    // 当前菜单级别
     static uint8_t hardware_index = 0;      // 当前选择的硬件索引
     static uint8_t param_index = 0;         // 当前选择的参数索引
     static uint8_t hardware_view_start = 0; // 硬件列表窗口起始索引
@@ -1021,7 +1021,7 @@ void APP_menu_OLED_Display(void)
         }
         z_history[47] = az;
 
-        OLED_ShowString(30, 0, "ACC XY/Z", OLED_6X8);
+        OLED_ShowString(48, 0, "ACC XY/Z", OLED_6X8);
 
         OLED_DrawCircle(xy_cx, xy_cy, (uint8_t)xy_r, OLED_UNFILLED);
         OLED_DrawLine(xy_cx - xy_r, xy_cy, xy_cx + xy_r, xy_cy);
